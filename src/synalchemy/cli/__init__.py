@@ -5,17 +5,19 @@ from __future__ import annotations
 import typer
 
 from synalchemy import __version__
+from synalchemy.cli.check import check_command
 from synalchemy.cli.migrate import migrate_app
 from synalchemy.cli.migrations import migrations_app
 
 app = typer.Typer(
     name="synalchemy",
-    help="SynAlchemy: async multi-database migrations for SQLAlchemy.",
+    help="SynAlchemy: async multi-database migrations and checks for SQLAlchemy.",
     no_args_is_help=True,
     add_completion=False,
 )
 app.add_typer(migrations_app, name="migrations")
 app.add_typer(migrate_app, name="migrate")
+app.command("check")(check_command)
 
 
 @app.command()

@@ -26,6 +26,7 @@ Each page answers one question and stays short. Find what you want to do below a
 | choose a connection pool, or use sync engines | [Engines and pools](guides/engines-and-pools.md) |
 | run behind PgBouncer or on serverless | [Engines and pools › Choose a pool](guides/engines-and-pools.md#choose-a-pool) |
 | wire it into FastAPI or another framework | [Engines and pools › App lifecycle](guides/engines-and-pools.md#app-lifecycle) |
+| catch missing tenant filters, N+1 queries and unsafe raw SQL | [Checks](guides/checks.md) |
 
 ### Change the schema
 
@@ -43,6 +44,7 @@ Each page answers one question and stays short. Find what you want to do below a
 | …do this | Read |
 | --- | --- |
 | every `migrations` / `migrate` command and flag | [CLI reference](reference/cli.md) |
+| every check and its code | [Checks › The checks](guides/checks.md#the-checks) |
 | every config key | [Configuration › All keys](guides/configuration.md#all-keys) |
 | the Python API (`SynAlchemy`, `Migrator`, helpers) | [Python API](reference/python-api.md) |
 

@@ -57,6 +57,8 @@ _CONFIG_KEYS = {
     "exclude_tables",
     "engine_defaults",
     "schema",
+    "debug",
+    "checks",
 }
 
 
@@ -69,6 +71,7 @@ _BOOL_OPTIONS = {
     "pool_use_lifo",
     "create_if_missing",
     "export",
+    "debug",
 }
 _TRUE, _FALSE = {"1", "true", "yes", "on"}, {"0", "false", "no", "off", ""}
 
@@ -201,6 +204,47 @@ class SchemaConfig:
         return cls(**value, root=root)
 
 
+_CHECK_MODES = ("warn", "raise")
+
+
+@dataclass
+class ChecksConfig:
+    """``[checks]``: how ``synalchemy check`` and the ``debug = true`` warnings behave."""
+
+    mode: str = "warn"
+    ignore: list[str] = field(default_factory=list)
+    n_plus_one: int = 5
+    repeated: int = 10
+    paths: list[str] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        from synalchemy.checks.rules import resolve_codes
+
+        self.mode = str(self.mode).strip().lower()
+        if self.mode not in _CHECK_MODES:
+            raise ConfigError(f"checks: mode must be 'warn' or 'raise', got {self.mode!r}.")
+        if isinstance(self.ignore, str):
+            self.ignore = [self.ignore]
+        if isinstance(self.paths, str):
+            self.paths = [self.paths]
+        self.ignored = resolve_codes(self.ignore, "checks.ignore")
+        for key in ("n_plus_one", "repeated"):
+            value = getattr(self, key)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 2:
+                raise ConfigError(f"checks: {key} must be a whole number of at least 2.")
+
+    @classmethod
+    def parse(cls, value: Any) -> ChecksConfig:
+        if isinstance(value, ChecksConfig):
+            return value
+        if not isinstance(value, Mapping):
+            raise ConfigError("'checks' must be a table, e.g. mode = \"warn\".")
+        unknown = set(value) - {"mode", "ignore", "n_plus_one", "repeated", "paths"}
+        if unknown:
+            raise ConfigError(f"Unknown [checks] key(s): {', '.join(sorted(unknown))}.")
+        return cls(**value)
+
+
 @dataclass
 class Config:
     """Full SynAlchemy configuration."""
@@ -215,6 +259,8 @@ class Config:
     exclude_tables: list[str] = field(default_factory=list)
     engine_defaults: dict[str, Any] = field(default_factory=dict)
     schema: SchemaConfig = field(default_factory=SchemaConfig)
+    debug: bool = False
+    checks: ChecksConfig = field(default_factory=ChecksConfig)
     root: Path = field(default_factory=Path.cwd)
 
     def __post_init__(self) -> None:
@@ -239,6 +285,8 @@ class Config:
         self.migrations_dir = Path(self.migrations_dir)
         self.root = Path(self.root)
         self.schema = SchemaConfig.parse(self.schema, self.root)
+        self.debug = _coerce("debug", self.debug, "debug")
+        self.checks = ChecksConfig.parse(self.checks)
         # A relative SQLite file is relative to the config file, like `migrations_dir`,
         # so the app and the CLIs find it from any folder.
         for db in self.databases.values():
@@ -267,6 +315,7 @@ class Config:
 
     @classmethod
     def from_mapping(cls, data: Mapping[str, Any], *, root: Path | None = None) -> Config:
+        data = {("debug" if key == "DEBUG" else key): value for key, value in data.items()}
         unknown = set(data) - _CONFIG_KEYS
         if unknown:
             raise ConfigError(f"Unknown config key(s): {', '.join(sorted(unknown))}.")
@@ -316,6 +365,8 @@ class Config:
             data["models"] = [m.strip() for m in env["SYNALCHEMY_MODELS"].split(",") if m.strip()]
         if env.get("SYNALCHEMY_APP"):
             data["app"] = env["SYNALCHEMY_APP"]
+        if env.get("SYNALCHEMY_DEBUG"):
+            data["debug"] = env["SYNALCHEMY_DEBUG"]
         if env.get("SYNALCHEMY_MIGRATIONS_DIR"):
             data["migrations_dir"] = env["SYNALCHEMY_MIGRATIONS_DIR"]
 

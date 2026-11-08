@@ -4,6 +4,7 @@
 | --- | --- |
 | `migrations` | create and inspect revision files. Never changes a schema (it may read databases to compare). |
 | `migrate` | apply revisions to databases |
+| `synalchemy check` | look for common mistakes in models, source files and databases ([Checks](../guides/checks.md)) |
 
 Both also run as `synalchemy migrations …`, `synalchemy migrate …` and `python -m synalchemy …`.
 
@@ -48,6 +49,15 @@ With `[schema] export = true`, `make` and `rechain` also rewrite the schema file
 | `migrate to REV` | goes up or down to `REV`; needs `--db` with several databases, except for `head` / `base` |
 | `migrate status` | current revision, head and pending count per database |
 
+## synalchemy check
+
+| Command | Does |
+| --- | --- |
+| `synalchemy check [PATHS…]` | checks models, and scans source files (`PATHS`, else `[checks] paths`, else the `models` packages); exits 1 on a warning |
+| `  --live` | also connects and checks PostgreSQL row level security |
+| `  --info` | also shows info-level findings |
+| `  --list` | lists every check |
+
 ## Examples
 
 ```bash
@@ -59,4 +69,5 @@ migrate to base --db default                # empty default's schema
 migrate up --sql --db billing > billing.sql
 migrations check                            # in CI
 migrations export                           # rebuild schema/<db>.json
+synalchemy check --live                     # in CI
 ```

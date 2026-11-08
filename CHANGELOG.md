@@ -2,6 +2,17 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org); until 1.0, minor versions may contain breaking changes, and each entry says how to upgrade.
 
+## [0.4.0]
+
+Nothing to change when upgrading: runtime checks are off until you set `debug = true`. `synalchemy check` is new; run it once and fix or ignore what it reports before adding it to CI.
+
+### Added
+
+- **Checks for common mistakes.** See [Checks](docs/guides/checks.md).
+  - `__checking_rules__` on a model declares its tenant column, soft-delete column, `max_rows` and `rls`. Misspelled columns fail at import time.
+  - `synalchemy check` reports unbounded strings, unindexed foreign keys and tenant columns, `Float` money, missing tenant rules, and `text()` built with f-strings. With `--live` it also checks PostgreSQL row level security (enabled, forced, has a policy, role can't bypass it). It exits 1 on a warning.
+  - With `debug = true`, sessions warn about queries without a tenant filter, rows without a tenant or moved to another one, N+1 lazy loads, repeated queries, unbounded SELECTs, missing soft-delete filters, values too long for their column, raw SQL with inline values, and session-level `SET` on pooled connections. `[checks] mode = "raise"` turns them into errors.
+
 ## [0.3.2]
 
 Nothing to change when upgrading. The first `migrations export` after upgrading may reorder lines in your `schema/<db>.json` once; after that the files stay the same until the schema changes.

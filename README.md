@@ -8,6 +8,7 @@ Async multi-database toolkit for **SQLAlchemy 2.x**.
 - **One session for all of them.** Every query goes to the right database.
 - **Async migrations per database.** Timestamped, strictly linear revision files, with `migrations` to write them and `migrate` to apply them.
 - **ENUM changes migrated on every dialect.**
+- **Checks for common mistakes.** `__checking_rules__ = {"tenant": "org_id"}` on a model, then `synalchemy check` in CI and `debug = true` while developing catch missing tenant filters, N+1 loops, unbounded strings, SQL built with f-strings and unforced RLS.
 - **PostgreSQL, MySQL, MariaDB, SQLite, SQL Server and Oracle.**
 
 Built on SQLAlchemy and Alembic, as dependencies. Nothing is forked.
@@ -74,6 +75,7 @@ Short pages, one question each. Start at **[docs/](docs/README.md)**.
 | [Install](docs/getting-started/install.md) · [Quickstart](docs/getting-started/quickstart.md) | get going |
 | [Configuration](docs/guides/configuration.md) · [Databases and routing](docs/guides/databases-and-routing.md) · [Engines and pools](docs/guides/engines-and-pools.md) | use it in an app |
 | [Migrations](docs/guides/migrations.md) · [ENUMs](docs/guides/enums.md) · [Dialects](docs/guides/dialects.md) | change the schema |
+| [Checks](docs/guides/checks.md) | catch common mistakes |
 | [CLI](docs/reference/cli.md) · [Python API](docs/reference/python-api.md) | reference |
 
 Queries, relationships and `op.*` work as in [SQLAlchemy](https://docs.sqlalchemy.org/en/20/) and [Alembic](https://alembic.sqlalchemy.org/en/latest/).

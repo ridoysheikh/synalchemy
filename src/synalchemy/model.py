@@ -6,6 +6,7 @@ from typing import Any, ClassVar
 
 from sqlalchemy.orm import DeclarativeBase
 
+from synalchemy.checks.rules import RULES_KEY, CheckingRules
 from synalchemy.config import DEFAULT_DB
 
 #: Key in ``Table.info`` that holds the database name of a table.
@@ -29,9 +30,13 @@ class DBNameMixin:
             pass
 
     Core tables can opt in with ``Table(..., info={"db_name": "analytics"})``.
+
+    ``__checking_rules__`` (see :class:`~synalchemy.checks.CheckingRules`) is checked
+    here, so a misspelled column fails at import time, and stored on the table.
     """
 
     __db_name__: ClassVar[str]
+    __checking_rules__: ClassVar[Any]
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
@@ -39,6 +44,9 @@ class DBNameMixin:
         name = getattr(cls, "__db_name__", None)
         if table is not None and name is not None:
             table.info[DB_NAME_KEY] = name
+        rules = getattr(cls, "__checking_rules__", None)
+        if table is not None and rules is not None:
+            table.info[RULES_KEY] = CheckingRules.parse(rules, table, owner=cls)
 
 
 class Model(DBNameMixin, DeclarativeBase):

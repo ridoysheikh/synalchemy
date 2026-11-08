@@ -1,23 +1,31 @@
 """SynAlchemy: async multi-database toolkit for SQLAlchemy 2.x."""
 
-from synalchemy.config import DEFAULT_DB, Config, DatabaseConfig
+from synalchemy.checks.rules import CheckingRules
+from synalchemy.config import DEFAULT_DB, ChecksConfig, Config, DatabaseConfig
 from synalchemy.core import SynAlchemy
 from synalchemy.default import DefaultSynAlchemy, db
 from synalchemy.exceptions import (
     ChainError,
+    CheckError,
+    CheckWarning,
     ConfigError,
     MigrationError,
     RoutingError,
     SynAlchemyError,
+    SynAlchemyWarning,
 )
 from synalchemy.model import DB_NAME_KEY, DBNameMixin, Model, db_name_of
 
-__version__ = "0.3.2"
+__version__ = "0.4.0"
 
 __all__ = [
     "DB_NAME_KEY",
     "DEFAULT_DB",
     "ChainError",
+    "CheckError",
+    "CheckWarning",
+    "CheckingRules",
+    "ChecksConfig",
     "Config",
     "ConfigError",
     "DBNameMixin",
@@ -28,6 +36,7 @@ __all__ = [
     "RoutingError",
     "SynAlchemy",
     "SynAlchemyError",
+    "SynAlchemyWarning",
     "__version__",
     "db",
     "db_name_of",

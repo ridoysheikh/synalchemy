@@ -40,6 +40,7 @@ Values are read from that file as well as from the environment, so the CLIs and 
 | `DATABASE_URL` | `default`'s URL, if nothing else sets it |
 | `SYNALCHEMY_MODELS` | `models`, comma-separated |
 | `SYNALCHEMY_APP`, `SYNALCHEMY_MIGRATIONS_DIR` | `app`, `migrations_dir` |
+| `SYNALCHEMY_DEBUG` | `debug` |
 | `SYNALCHEMY_CONFIG` | which config file to read |
 
 ## A full example
@@ -82,6 +83,8 @@ A database can also be a single string: `analytics = "sqlite:///a.db"`.
 | `exclude_tables` | `[]` | glob patterns of tables migrations ignore |
 | `engine_defaults` | `{}` | engine options and `pool` for every database |
 | `schema` | – | the [schema export](schema-export.md) table (below) |
+| `debug` | `false` | run the [runtime checks](checks.md) on every session; `DEBUG` also works |
+| `checks` | – | the [checks](checks.md#debug--true) table: `mode`, `ignore`, `n_plus_one`, `repeated`, `paths` |
 
 **`[schema]`**
 

@@ -162,3 +162,50 @@ async def test_offline_sql_for_enum_add(pg_config: Config) -> None:
     sql = db.migrator().sql()
     assert "CREATE TYPE user_role AS ENUM ('a', 'b')" in sql
     assert "CREATE TABLE users" in sql
+
+
+async def test_live_rls_checks(pg_config: Config) -> None:
+    from synalchemy.checks import check_live
+
+    class Base(DBNameMixin, DeclarativeBase):
+        pass
+
+    class Secure(Base):
+        __tablename__ = "secure"
+        __checking_rules__ = {"tenant": "org_id", "rls": True}
+        id: Mapped[int] = mapped_column(primary_key=True)
+        org_id: Mapped[int] = mapped_column(index=True)
+
+    class Loose(Base):
+        __tablename__ = "loose"
+        __checking_rules__ = {"tenant": "org_id", "rls": True}
+        id: Mapped[int] = mapped_column(primary_key=True)
+        org_id: Mapped[int] = mapped_column(index=True)
+
+    class Off(Base):
+        __tablename__ = "off"
+        __checking_rules__ = {"tenant": "org_id", "rls": True}
+        id: Mapped[int] = mapped_column(primary_key=True)
+        org_id: Mapped[int] = mapped_column(index=True)
+
+    db = SynAlchemy(config=pg_config, metadata=Base.metadata)
+    await db.connect()
+    await db.create_all("default")
+    async with db.engine().begin() as conn:
+        for stmt in (
+            "ALTER TABLE secure ENABLE ROW LEVEL SECURITY",
+            "ALTER TABLE secure FORCE ROW LEVEL SECURITY",
+            "CREATE POLICY tenant ON secure USING (org_id = current_setting('app.org_id')::int)",
+            "ALTER TABLE loose ENABLE ROW LEVEL SECURITY",
+        ):
+            await conn.execute(sa.text(stmt))
+    try:
+        found = {(f.code, f.where.split(":")[0]) for f in await check_live(db, ["default"])}
+    finally:
+        await db.dispose()
+    assert found == {
+        ("SYN123", "default"),  # the test role is a superuser
+        ("SYN121", "loose"),
+        ("SYN122", "loose"),
+        ("SYN120", "off"),
+    }

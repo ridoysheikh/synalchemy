@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Table, inspect
+from sqlalchemy import Table, event, inspect
 from sqlalchemy.orm import Mapper, Session
 from sqlalchemy.sql.util import find_tables
 
@@ -25,6 +25,16 @@ class RoutingSession(Session):
     """
 
     _engine_for: Callable[[str], Engine]
+    #: The runtime checks (``debug = true``), or None.
+    _monitor: Any = None
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        if self._monitor is not None:
+            # On the instance: those run after every Session-level listener, so the
+            # checks see options (with_loader_criteria) that app listeners add.
+            event.listen(self, "do_orm_execute", self._monitor.on_execute)
+            event.listen(self, "before_flush", self._monitor.on_flush)
 
     def get_bind(self, mapper: Any = None, clause: Any = None, **kw: Any) -> Engine:
         return self._engine_for(kw.get("db_name") or self._route(mapper, clause))

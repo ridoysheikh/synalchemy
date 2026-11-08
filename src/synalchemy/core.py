@@ -87,6 +87,11 @@ class SynAlchemy:
             sync_session_class=async_routing, **options
         )
         self.sync_sessionmaker: sessionmaker[Session] = sessionmaker(class_=sync_routing, **options)
+        self._models_checked = not config.debug
+        if config.debug:
+            from synalchemy.checks.runtime import Monitor
+
+            Monitor(config.checks).install(async_routing, sync_routing)
 
     @classmethod
     def from_config(
@@ -190,11 +195,30 @@ class SynAlchemy:
 
     def session(self, **kwargs: Any) -> AsyncSession:
         """New routing ``AsyncSession`` (use it as ``async with``)."""
+        self._warn_models()
         return self.sessionmaker(**kwargs)
 
     def sync_session(self, **kwargs: Any) -> Session:
         """New routing sync ``Session`` (use it as ``with``)."""
+        self._warn_models()
         return self.sync_sessionmaker(**kwargs)
+
+    def _warn_models(self) -> None:
+        """With ``debug = true``, warn once about what ``synalchemy check`` finds in models."""
+        if self._models_checked:
+            return
+        self._models_checked = True
+        import warnings
+
+        from synalchemy.checks.models import check_models
+        from synalchemy.exceptions import CheckWarning
+
+        for finding in check_models(self):
+            if finding.severity == "warning":
+                warnings.warn(
+                    CheckWarning(finding.code, f"{finding.where}: {finding.message}"),
+                    stacklevel=3,
+                )
 
     async def get_session(self) -> AsyncIterator[AsyncSession]:
         """Async generator for dependency injection, e.g. ``Depends(db.get_session)``."""

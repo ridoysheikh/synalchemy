@@ -21,3 +21,23 @@ class ChainError(SynAlchemyError):
 
 class MigrationError(SynAlchemyError):
     """Applying, reverting, or generating a migration failed."""
+
+
+class CheckError(SynAlchemyError):
+    """A runtime check failed while ``[checks] mode = "raise"``."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(f"{code} {message}")
+        self.code = code
+
+
+class SynAlchemyWarning(UserWarning):
+    """Base class for every warning SynAlchemy emits."""
+
+
+class CheckWarning(SynAlchemyWarning):
+    """A check found a likely mistake. ``code`` is the check, e.g. ``"SYN201"``."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(f"{code} {message}")
+        self.code = code
