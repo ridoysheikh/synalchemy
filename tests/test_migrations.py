@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import pytest
 import sqlalchemy as sa
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from synalchemy import ChainError, Config, SynAlchemy
+from synalchemy import ChainError, Config, DBNameMixin, SynAlchemy
+from synalchemy.checks.rules import rules_of
 from synalchemy.migrations import naming
 
 from .conftest import build_models
@@ -244,5 +246,43 @@ async def test_revision_with_third_party_column_type(make_db) -> None:
         assert f"import {__name__}" in text
         await db.migrator("default").upgrade()
         assert "embedding" in await column_names(db, "default", "chunks")
+    finally:
+        await db.dispose()
+
+
+async def test_checking_rules_stay_out_of_revisions(make_db) -> None:
+    """Written into a revision, the rules name a class it doesn't import."""
+
+    class Base(DBNameMixin, DeclarativeBase):
+        pass
+
+    class Invoice(Base):
+        __tablename__ = "invoices"
+        __checking_rules__ = {"tenant": "org_id", "soft_delete": "deleted_at"}
+        __table_args__ = {"info": {"owner": "billing"}}
+        id: Mapped[int] = mapped_column(primary_key=True)
+        org_id: Mapped[int] = mapped_column(index=True)
+        deleted_at: Mapped[str | None] = mapped_column(sa.String(30))
+
+    sa.Table(
+        "countries",
+        Base.metadata,
+        sa.Column("code", sa.String(2), primary_key=True),
+        info={"checking_rules": {"tenant": None}},
+    )
+
+    db = make_db(Base.metadata)
+    try:
+        path = await db.migrator("default").make_revision("initial")
+        assert path is not None
+        text = path.read_text()
+        assert "checking_rules" not in text and "CheckingRules" not in text
+        assert "info={'owner': 'billing'}" in text  # your own table info is kept
+        await db.migrator("default").upgrade()
+        assert {"invoices", "countries"} <= await table_names(db, "default")
+
+        # the models keep their rules
+        assert rules_of(Invoice.__table__).tenant == ("org_id",)
+        assert rules_of(Base.metadata.tables["countries"]).tenant_exempt
     finally:
         await db.dispose()

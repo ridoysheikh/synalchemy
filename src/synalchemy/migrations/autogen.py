@@ -12,6 +12,7 @@ from alembic.autogenerate.api import AutogenContext
 from alembic.autogenerate.render import _indent, _render_cmd_body
 from alembic.runtime.migration import MigrationContext
 
+from synalchemy.checks.rules import RULES_KEY
 from synalchemy.config import Config
 from synalchemy.migrations.enums import compare_enum_type, compare_enums, render_item
 
@@ -48,6 +49,10 @@ def render_diff(
 ) -> tuple[str, str, str] | None:
     """Return ``(upgrade_code, downgrade_code, imports)``, or ``None`` when nothing changed."""
     metadata = db.metadata_for(name)
+    # Checking rules are for the running app, not the schema, and Alembic would copy
+    # them into op.create_table(info=...) as a class the revision doesn't import.
+    for table in metadata.tables.values():
+        table.info.pop(RULES_KEY, None)
     is_managed = table_filter(db.config)
 
     def include_object(
