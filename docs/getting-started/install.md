@@ -10,7 +10,13 @@ pip install "synalchemy[postgres,sqlite]"     # several at once
 Until it's on PyPI, install a release from GitHub:
 
 ```bash
-pip install "synalchemy[postgres] @ https://github.com/ridoysheikh/synalchemy/releases/download/v0.2.0/synalchemy-0.2.0-py3-none-any.whl"
+pip install "synalchemy[postgres] @ https://github.com/ridoysheikh/synalchemy/releases/download/v0.4.1/synalchemy-0.4.1-py3-none-any.whl"
+```
+
+Or always the newest release (pin a version in real projects):
+
+```bash
+pip install --upgrade "synalchemy[postgres] @ https://github.com/ridoysheikh/synalchemy/releases/latest/download/synalchemy.tar.gz"
 ```
 
 | Extra | Installs | You write URLs like |
