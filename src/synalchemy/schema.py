@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 
 import sqlalchemy as sa
 from sqlalchemy.dialects import registry
-from sqlalchemy.engine import Dialect, make_url
+from sqlalchemy.engine import Dialect
 from sqlalchemy.exc import CompileError, UnsupportedCompilationError
 
 if TYPE_CHECKING:
@@ -101,8 +101,7 @@ def export(
 
 
 def _dialect(db: SynAlchemy, name: str) -> Dialect:
-    backend = make_url(db.config.database(name).url).get_backend_name()
-    return registry.load(backend)()
+    return registry.load(db.config.database(name).backend)()
 
 
 def _table_filter(db: SynAlchemy) -> Any:
@@ -154,10 +153,7 @@ def _table(table: sa.Table, dialect: Dialect) -> dict[str, Any]:
         out["indexes"].append(
             {
                 "name": name_of(index),
-                "columns": [
-                    c.name if isinstance(c, sa.Column) else _sql(c, dialect)
-                    for c in index.expressions
-                ],
+                "columns": _index_parts(index, dialect),
                 "unique": bool(index.unique),
             }
         )
@@ -275,15 +271,16 @@ def _constraint_key(
     return (type(constraint).__name__, name_of(constraint) or "", columns, made_of)
 
 
+def _index_parts(index: sa.Index, dialect: Dialect) -> list[str]:
+    return [c.name if isinstance(c, sa.Column) else _sql(c, dialect) for c in index.expressions]
+
+
 def _index_key(
     index: sa.Index, name_of: Any, dialect: Dialect
 ) -> tuple[str, tuple[str, ...], bool]:
     """Where an index sorts: its name, then its columns or expressions (an unnamed one has no
     other way to be told apart)."""
-    parts = tuple(
-        c.name if isinstance(c, sa.Column) else _sql(c, dialect) for c in index.expressions
-    )
-    return (name_of(index) or "", parts, bool(index.unique))
+    return (name_of(index) or "", tuple(_index_parts(index, dialect)), bool(index.unique))
 
 
 def _namer(dialect: Dialect) -> Any:

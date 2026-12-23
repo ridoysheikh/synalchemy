@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING, Any
 from alembic.operations import Operations
 from alembic.runtime.migration import MigrationContext
 from sqlalchemy import Column, MetaData, String, Table, delete, insert, inspect, select, text
-from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.schema import CreateTable
 
@@ -263,7 +262,7 @@ class Migrator:
         start, target = chain.resolve(from_ref), chain.resolve(to_ref)
         buffer = io.StringIO()
         context = MigrationContext.configure(
-            dialect_name=make_url(self.database.url).get_backend_name(),
+            dialect_name=self.database.backend,
             opts={"as_sql": True, "output_buffer": buffer, "literal_binds": True},
         )
         with _op_proxy(context) as operations:

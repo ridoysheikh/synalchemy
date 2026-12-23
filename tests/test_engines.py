@@ -11,7 +11,7 @@ from sqlalchemy.pool import (
 )
 
 from synalchemy import Config, ConfigError, DatabaseConfig, SynAlchemy
-from synalchemy.engines import engine_options, to_sync_url
+from synalchemy.engines import engine_options, sqlite_file, to_sync_url
 
 from .conftest import build_models
 
@@ -135,3 +135,17 @@ def test_explicit_sync_url_is_used() -> None:
     )
     assert db.sync_engine().url.get_backend_name() == "sqlite"
     db.dispose_sync()
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("sqlite:///a.db", "a.db"),
+        ("sqlite://", None),
+        ("sqlite:///:memory:", None),
+        ("sqlite:///file:a.db?uri=true", None),
+        ("postgresql://h/app", None),
+    ],
+)
+def test_sqlite_file(url: str, expected: str | None) -> None:
+    assert sqlite_file(url) == expected

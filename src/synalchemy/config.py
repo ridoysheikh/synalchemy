@@ -23,6 +23,7 @@ from typing import Any
 
 from sqlalchemy.engine import make_url
 
+from synalchemy.engines import POOL_KINDS, sqlite_file
 from synalchemy.exceptions import ConfigError
 
 if sys.version_info >= (3, 11):
@@ -364,18 +365,13 @@ class Config:
 
 
 def _anchor_sqlite(url: str, root: Path) -> str:
-    parsed = make_url(url)
-    name = parsed.database
-    if parsed.get_backend_name() != "sqlite" or not name or name == ":memory:":
+    file = sqlite_file(url)
+    if file is None or Path(file).is_absolute():
         return url
-    if name.startswith("file:") or Path(name).is_absolute():
-        return url
-    return parsed.set(database=str(root / name)).render_as_string(hide_password=False)
+    return make_url(url).set(database=str(root / file)).render_as_string(hide_password=False)
 
 
 def _check_pool(pool: str | None, where: str) -> None:
-    from synalchemy.engines import POOL_KINDS
-
     if pool is not None and pool not in POOL_KINDS:
         raise ConfigError(f"{where}: pool must be one of {', '.join(POOL_KINDS)}; got {pool!r}.")
 

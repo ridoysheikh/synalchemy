@@ -85,6 +85,15 @@ def is_memory_sqlite(url: str) -> bool:
     return parsed.get_backend_name() == "sqlite" and parsed.database in (None, "", ":memory:")
 
 
+def sqlite_file(url: str) -> str | None:
+    """The path in a SQLite URL; ``None`` for other backends, in-memory and ``file:`` URIs."""
+    parsed = make_url(url)
+    name = parsed.database
+    if parsed.get_backend_name() != "sqlite" or not name or name == ":memory:":
+        return None
+    return None if name.startswith("file:") else name
+
+
 def to_sync_url(url: str) -> str:
     """Swap an async driver for its sync counterpart."""
     parsed = make_url(url)
@@ -202,12 +211,11 @@ async def ensure_database(db: DatabaseConfig) -> bool:
     name = url.database
 
     if backend == "sqlite":
-        if name and name != ":memory:" and not name.startswith("file:"):
-            path = Path(name)
-            if not path.exists():
-                path.parent.mkdir(parents=True, exist_ok=True)
-                return True
-        return False
+        file = sqlite_file(db.url)
+        if file is None or Path(file).exists():
+            return False
+        Path(file).parent.mkdir(parents=True, exist_ok=True)
+        return True
     if not name or backend not in _EXISTS_SQL:
         return False
 

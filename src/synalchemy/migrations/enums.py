@@ -16,7 +16,7 @@ The PostgreSQL approach follows alembic-postgresql-enum (MIT); no code is copied
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any
+from typing import Any, TypeGuard
 
 import sqlalchemy as sa
 from alembic.autogenerate.render import renderers
@@ -283,21 +283,23 @@ def _render_sync_enum_values(autogen_context: Any, op: SyncEnumValuesOp) -> list
     return lines
 
 
+def _is_native_enum(type_: Any) -> TypeGuard[sa.Enum]:
+    return isinstance(type_, sa.Enum) and type_.native_enum and bool(type_.name)
+
+
 def _enum_of(type_: Any) -> sa.Enum | None:
     if isinstance(type_, sa.TypeDecorator):
         type_ = getattr(type_, "impl_instance", type_.impl)
     if isinstance(type_, sa.ARRAY):
         type_ = type_.item_type
-    if isinstance(type_, sa.Enum) and type_.native_enum and type_.name:
-        return type_
-    return None
+    return type_ if _is_native_enum(type_) else None
 
 
 def render_item(type_: str, obj: Any, autogen_context: Any) -> str | bool:
     """Render native ENUM columns as ``postgresql.ENUM(..., create_type=False)``."""
     if type_ != "type" or autogen_context.dialect.name != "postgresql":
         return False
-    if not (isinstance(obj, sa.Enum) and obj.native_enum and obj.name):
+    if not _is_native_enum(obj):
         return False
     autogen_context.imports.add("from sqlalchemy.dialects import postgresql")
     values = ", ".join(repr(v) for v in obj.enums)

@@ -30,6 +30,8 @@ migrate_app = typer.Typer(
 )
 
 ParallelOption = Annotated[bool, typer.Option("--parallel", help="Migrate databases concurrently.")]
+SqlOption = Annotated[bool, typer.Option("--sql", help="Print SQL instead of running it.")]
+FromOption = Annotated[str | None, typer.Option("--from", help="Starting revision for --sql.")]
 
 
 def _pick(sub: list[str] | None, ctx: typer.Context) -> list[str] | None:
@@ -88,10 +90,8 @@ def main(
     ctx: typer.Context,
     db: DbOption = None,
     parallel: ParallelOption = False,
-    sql: Annotated[bool, typer.Option("--sql", help="Print SQL instead of running it.")] = False,
-    from_rev: Annotated[
-        str | None, typer.Option("--from", help="Starting revision for --sql.")
-    ] = None,
+    sql: SqlOption = False,
+    from_rev: FromOption = None,
     config: ConfigOption = None,
 ) -> None:
     ctx.obj = {"db": db, "config": config}
@@ -105,10 +105,8 @@ def up(
     ctx: typer.Context,
     db: DbOption = None,
     parallel: ParallelOption = False,
-    sql: Annotated[bool, typer.Option("--sql", help="Print SQL instead of running it.")] = False,
-    from_rev: Annotated[
-        str | None, typer.Option("--from", help="Starting revision for --sql.")
-    ] = None,
+    sql: SqlOption = False,
+    from_rev: FromOption = None,
     config: ConfigOption = None,
 ) -> None:
     """Upgrade to head."""
