@@ -10,7 +10,7 @@ pip install "synalchemy[postgres,sqlite]"     # several at once
 Until it's on PyPI, install a release from GitHub:
 
 ```bash
-pip install "synalchemy[postgres] @ https://github.com/ridoysheikh/synalchemy/releases/download/v0.4.1/synalchemy-0.4.1-py3-none-any.whl"
+pip install "synalchemy[postgres] @ https://github.com/ridoysheikh/synalchemy/releases/download/v0.4.2/synalchemy-0.4.2-py3-none-any.whl"
 ```
 
 Or always the newest release (pin a version in real projects):
