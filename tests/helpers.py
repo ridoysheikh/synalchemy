@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
-from sqlalchemy.engine import URL
+from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 from typer.testing import CliRunner
 
@@ -60,12 +60,12 @@ def invoke(cli, *args: str) -> str:
 
 
 async def drop_databases(server: URL, names: Iterable[str]) -> None:
+    server = make_url(to_async_url(server.render_as_string(hide_password=False)))
     backend = server.get_backend_name()
     admin_db = {"postgresql": "postgres", "mssql": "master"}.get(backend)
     force = " WITH (FORCE)" if backend == "postgresql" else ""
     # set(database=None) keeps the URL's own database
-    url = server.set(database=admin_db).render_as_string(hide_password=False)
-    admin = create_async_engine(to_async_url(url), isolation_level="AUTOCOMMIT")
+    admin = create_async_engine(server.set(database=admin_db), isolation_level="AUTOCOMMIT")
     async with admin.connect() as conn:
         for name in names:
             quoted = conn.dialect.identifier_preparer.quote(name)
