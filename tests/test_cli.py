@@ -7,6 +7,7 @@ import pytest
 from typer.testing import CliRunner
 
 from synalchemy.cli import app, migrate_app, migrations_app
+from synalchemy.engines import POOL_KINDS
 
 runner = CliRunner()
 
@@ -111,5 +112,6 @@ def test_init_writes_stub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.delenv("DATABASE_URL", raising=False)
     out = invoke(migrations_app, "init")
     assert "Created synalchemy.toml" in out
+    assert " | ".join(POOL_KINDS) in (tmp_path / "synalchemy.toml").read_text()
     assert (tmp_path / "migrations" / "default").is_dir()
     assert invoke(app, "version").strip()

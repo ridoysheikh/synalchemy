@@ -19,6 +19,7 @@ from synalchemy.cli._common import (
 )
 from synalchemy.config import Config, find_config_file
 from synalchemy.core import SynAlchemy
+from synalchemy.engines import POOL_KINDS
 from synalchemy.exceptions import ChainError, ConfigError
 
 migrations_app = typer.Typer(
@@ -34,7 +35,7 @@ models = ["app.models"]          # modules to import so every model is registere
 migrations_dir = "migrations"
 
 # [engine_defaults]              # applied to every database
-# pool = "queue"                 # auto | queue | null | static | single
+# pool = "queue"                 # {pools}
 # pool_size = 10
 
 [databases.default]
@@ -47,7 +48,7 @@ url = "${DATABASE_URL:-sqlite+aiosqlite:///./app.db}"
 # [schema]                       # JSON schema for services that share the databases
 # export = true                  # rewrite schema/<db>.json on `migrations make`
 # dir = "schema"
-"""
+""".replace("{pools}", " | ".join(POOL_KINDS))
 
 
 def _export_schema(app: SynAlchemy, names: list[str]) -> None:
