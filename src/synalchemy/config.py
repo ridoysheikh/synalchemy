@@ -1,15 +1,4 @@
-"""Configuration loading.
-
-Sources, later ones overriding earlier ones:
-
-1. ``[tool.synalchemy]`` in ``pyproject.toml`` or the top level of ``synalchemy.toml``
-   (an explicit path can be given, or set ``SYNALCHEMY_CONFIG``)
-2. environment variables (``SYNALCHEMY_DB_<NAME>_URL``, ``SYNALCHEMY_MODELS``, ...)
-3. keyword overrides passed to :meth:`Config.load`
-
-String values read from files support ``${VAR}`` and ``${VAR:-fallback}``. With
-``env_file = ".env"``, variables are also read from that file (the real environment wins).
-"""
+"""Configuration loading."""
 
 from __future__ import annotations
 
@@ -327,7 +316,7 @@ class Config:
         env: Mapping[str, str] | None = None,
         **overrides: Any,
     ) -> Config:
-        """Load config from file, environment and ``overrides``."""
+        """Load config from file, environment and ``overrides``; later sources win."""
         env = os.environ if env is None else env
         file_data, root = _read_file(path, env)
         env_file = file_data.get("env_file")

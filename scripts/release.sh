@@ -1,22 +1,5 @@
 #!/usr/bin/env bash
-# Cut a SynAlchemy release from this machine: check, test, build into dist/,
-# tag the commit and publish the files as a GitHub release. GitHub only hosts
-# the result; nothing is built there.
-#
-# Write the "## [X.Y.Z]" section of CHANGELOG.md and commit it first. The script
-# sets the version in the code, points the install links in the docs at the new
-# release and commits both. If X.Y.Z is the highest stable version it is also
-# marked "Latest" and the `latest` git tag moves to it, so this always installs
-# the newest: .../releases/latest/download/synalchemy.tar.gz
-#
-#   scripts/release.sh 0.1.0                # tests, build, tag, publish
-#   scripts/release.sh 0.2.0-rc.1           # a prerelease
-#   scripts/release.sh 0.1.0 --dry-run      # tests and build only
-#
-# Options:
-#   --dry-run      build dist/ but do not tag or publish
-#   --skip-tests   skip ruff and pytest
-#   --draft        publish as a draft release
+# Cut a release from this machine; see docs/development/releasing.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -37,7 +20,7 @@ done
 die() { printf '\033[31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
-[[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || die "usage: scripts/release.sh X.Y.Z[-pre] [options]"
+[[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || die "usage: scripts/release.sh X.Y.Z[-pre] [--dry-run] [--skip-tests] [--draft]"
 TAG=v$V
 # PEP 440 spelling of the version, as in the wheel name (0.2.0-rc.1 -> 0.2.0rc1)
 PYV=$(echo "$V" | sed -E 's/-(a|alpha)\.?/a/; s/-(b|beta)\.?/b/; s/-rc\.?/rc/')

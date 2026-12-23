@@ -1,14 +1,4 @@
-"""Schema export: one JSON file per database for services that share it.
-
-Other services (Go, JavaScript, Python without SynAlchemy, ...) read the database but
-never migrate it. Each JSON file describes one database's tables as the models define
-them, stamped with the head revision. A service can check that stamp against the
-database's version table to catch a schema mismatch. Turning the JSON into code for a
-given language is up to the service.
-
-The output is deterministic: the same models and revision give the same bytes, so the
-files diff cleanly in git.
-"""
+"""Schema export: one JSON file per database for services that share it."""
 
 from __future__ import annotations
 
@@ -51,7 +41,10 @@ _KINDS: list[tuple[type[sa.types.TypeEngine[Any]], str]] = [
 
 
 def build(db: SynAlchemy, name: str) -> dict[str, Any]:
-    """The schema of database ``name``, from its models, as a JSON-ready dict."""
+    """The schema of database ``name``, from its models, as a JSON-ready dict.
+
+    The same models and revision always give the same output.
+    """
     dialect = _dialect(db, name)
     metadata = db.metadata_for(name)
     is_managed = _table_filter(db)

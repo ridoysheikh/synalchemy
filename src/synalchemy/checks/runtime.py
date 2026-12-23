@@ -1,12 +1,4 @@
-"""Runtime checks, on while ``debug = true``: they watch every session query and flush.
-
-Each problem is a :class:`~synalchemy.exceptions.CheckWarning` pointing at the line of
-your code that ran the query (or a :class:`~synalchemy.exceptions.CheckError` with
-``[checks] mode = "raise"``). Skip checks for one query or one session with::
-
-    select(Invoice).execution_options(synalchemy_ignore=["tenant"])
-    db.session(info={"synalchemy_ignore": ["n-plus-one"]})
-"""
+"""Runtime checks, on while ``debug = true``: they watch every session query and flush."""
 
 from __future__ import annotations
 

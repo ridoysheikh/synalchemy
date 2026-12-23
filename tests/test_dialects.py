@@ -1,8 +1,4 @@
-"""The same migration lifecycle on every dialect a test URL is configured for.
-
-Set any of: SYNALCHEMY_TEST_PG_URL, SYNALCHEMY_TEST_MYSQL_URL, SYNALCHEMY_TEST_MARIADB_URL,
-SYNALCHEMY_TEST_MSSQL_URL, SYNALCHEMY_TEST_ORACLE_URL. SQLite always runs.
-"""
+"""The same migration lifecycle on every dialect a test URL is configured for."""
 
 from __future__ import annotations
 

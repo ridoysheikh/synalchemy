@@ -1,17 +1,4 @@
-"""ENUM support for autogenerate and migrations, on every dialect.
-
-* **PostgreSQL** has standalone ENUM types. Alembic doesn't notice when their values
-  change, so this module adds ``op.create_enum`` / ``op.drop_enum`` /
-  ``op.sync_enum_values`` and :func:`compare_enums`, and renders ENUM columns with
-  ``create_type=False`` so types are only created and dropped by those operations.
-* **MySQL / MariaDB** keep ENUM values in the column type. :func:`compare_enum_type`
-  makes autogenerate emit ``op.alter_column(..., type_=sa.Enum(...))`` whenever the
-  values or their order change (Alembic < 1.16 doesn't compare them at all).
-* **SQLite, SQL Server, Oracle and others** store a non-native ENUM as ``VARCHAR``.
-  Normal type comparison handles a length change; nothing else is needed.
-
-The PostgreSQL approach follows alembic-postgresql-enum (MIT); no code is copied from it.
-"""
+"""ENUM support for autogenerate and migrations, on every dialect."""
 
 from __future__ import annotations
 
@@ -319,7 +306,10 @@ def compare_enum_type(
     inspected_type: Any,
     metadata_type: Any,
 ) -> bool | None:
-    """``compare_type`` hook: ``True``/``False`` for ENUM pairs, ``None`` = Alembic default."""
+    """``compare_type`` hook: ``True``/``False`` for ENUM pairs, ``None`` = Alembic default.
+
+    Alembic < 1.16 doesn't compare MySQL ENUM values itself.
+    """
     if not (isinstance(inspected_type, sa.Enum) and isinstance(metadata_type, sa.Enum)):
         return None
     if context.dialect.name == "postgresql":

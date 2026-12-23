@@ -1,5 +1,4 @@
-"""Checks for common mistakes: in models (``synalchemy check``), in source files, in the
-database (``--live``), and while the app runs (``debug = true``)."""
+"""Checks for common mistakes in models, source files, databases and running apps."""
 
 from synalchemy.checks.rules import CHECKS, GROUPS, RULES_KEY, Check, CheckingRules, rules_of
 

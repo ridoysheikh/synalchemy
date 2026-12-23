@@ -1,9 +1,4 @@
-"""Shop models spread over three databases.
-
-``SHOP_SCHEMA_VERSION`` lets the walkthrough evolve the models without editing this
-file. Version 2 is "a month later": refunds, customer phone numbers, UTM tracking.
-In a real project you would simply edit the classes.
-"""
+"""Shop models spread over three databases."""
 
 from __future__ import annotations
 
@@ -17,6 +12,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from synalchemy import Model
 
+# Lets the walkthrough change the models without editing this file.
 SCHEMA_VERSION = int(os.environ.get("SHOP_SCHEMA_VERSION", "1"))
 
 

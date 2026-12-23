@@ -1,21 +1,4 @@
-"""Helpers imported by revision files.
-
-Sync revisions (the default) use ``op``, exactly like Alembic. They still run on the
-async driver, inside ``AsyncConnection.run_sync()``::
-
-    def upgrade() -> None:
-        op.add_column("users", sa.Column("age", sa.Integer()))
-        run_async(backfill_ages)            # await async code from a sync revision
-
-    async def backfill_ages(conn: AsyncConnection) -> None:
-        await conn.execute(sa.text("UPDATE users SET age = 0"))
-
-Async revisions (``migrations make --async``) use ``aop``, the awaitable mirror of ``op``::
-
-    async def upgrade() -> None:
-        await aop.add_column("users", sa.Column("age", sa.Integer()))
-        await get_connection().execute(sa.text("UPDATE users SET age = 0"))
-"""
+"""Helpers imported by revision files."""
 
 from __future__ import annotations
 

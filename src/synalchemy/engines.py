@@ -1,23 +1,4 @@
-"""Engine construction: async and sync engines, pool selection, database creation.
-
-Pool kinds (``pool = "..."`` per database or in ``engine_defaults``):
-
-========== ============================== =============================================
-kind       pool class                     use it for
-========== ============================== =============================================
-``auto``   dialect default; NullPool on   most apps (default)
-           serverless platforms
-``queue``  QueuePool / AsyncAdaptedQueue  long-running servers; tune ``pool_size`` etc.
-``null``   NullPool                       CLIs, scripts, serverless
-``external`` NullPool, no prepared-       behind a transaction pooler (PgBouncer,
-           statement cache                Supabase / Neon poolers, RDS Proxy)
-``static`` StaticPool                     one shared connection (in-memory SQLite, tests)
-``single`` SingletonThreadPool (sync)     one connection per thread
-========== ============================== =============================================
-
-Queue-only options (``pool_size``, ``max_overflow``, ...) are dropped automatically for
-pools that don't accept them, so switching ``pool`` never breaks the config.
-"""
+"""Engine construction: async and sync engines, pool selection, database creation."""
 
 from __future__ import annotations
 
@@ -62,7 +43,7 @@ _NO_PREPARED_STATEMENTS = {
     "psycopg_async": {"prepare_threshold": None},
 }
 
-# Options only QueuePool-style pools accept.
+# Dropped for other pools, so switching `pool` never breaks the config.
 _QUEUE_ONLY = {"pool_size", "max_overflow", "pool_timeout", "pool_use_lifo"}
 
 # Async driver -> sync driver for the same backend. Drivers not listed serve both.
