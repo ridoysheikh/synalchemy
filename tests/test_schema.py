@@ -13,7 +13,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from synalchemy import Config, DBNameMixin, SynAlchemy, schema
 from synalchemy.cli import migrate_app, migrations_app
 from synalchemy.exceptions import ConfigError
-from tests.test_cli import MODELS, invoke
+
+from .helpers import MODELS, invoke, write_project
 
 
 class Status(enum.Enum):
@@ -165,23 +166,7 @@ def test_schema_config(tmp_path: Path) -> None:
 
 @pytest.fixture
 def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, str]:
-    module = f"schema_models_{uuid.uuid4().hex[:8]}"
-    (tmp_path / f"{module}.py").write_text(MODELS.format(extra=""))
-    (tmp_path / "synalchemy.toml").write_text(
-        f"""
-models = ["{module}"]
-metadata = "{module}:Base.metadata"
-[databases]
-default = "sqlite:///main.db"
-analytics = "sqlite:///analytics.db"
-[schema]
-export = true
-"""
-    )
-    monkeypatch.chdir(tmp_path)
-    for var in ("SYNALCHEMY_CONFIG", "DATABASE_URL"):
-        monkeypatch.delenv(var, raising=False)
-    return tmp_path, module
+    return write_project(tmp_path, monkeypatch, "[schema]\nexport = true\n")
 
 
 def read(root: Path, name: str) -> dict:

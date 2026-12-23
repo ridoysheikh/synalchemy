@@ -21,6 +21,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from synalchemy import Config, DBNameMixin, SynAlchemy
 from synalchemy.config import to_async_url
 
+from .helpers import drop_databases
+
 ENV = {
     "postgresql": "SYNALCHEMY_TEST_PG_URL",
     "mysql": "SYNALCHEMY_TEST_MYSQL_URL",
@@ -67,16 +69,7 @@ async def dialect(request, tmp_path: Path) -> AsyncIterator[tuple[str, Config]]:
     yield kind, config
 
     if dbname:
-        server = {"postgresql": "postgres", "mssql": "master"}.get(kind)
-        admin = create_async_engine(
-            to_async_url(parsed.set(database=server).render_as_string(hide_password=False)),
-            isolation_level="AUTOCOMMIT",
-        )
-        async with admin.connect() as conn:
-            force = " WITH (FORCE)" if kind == "postgresql" else ""
-            quoted = conn.dialect.identifier_preparer.quote(dbname)
-            await conn.execute(sa.text(f"DROP DATABASE IF EXISTS {quoted}{force}"))
-        await admin.dispose()
+        await drop_databases(parsed, [dbname])
     elif kind == "oracle":
         engine = create_async_engine(to_async_url(url))
         async with engine.begin() as conn:

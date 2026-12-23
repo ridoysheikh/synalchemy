@@ -12,6 +12,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from synalchemy import Config, DBNameMixin, SynAlchemy
 
+from .helpers import drop_databases
+
 PG_URL = os.environ.get("SYNALCHEMY_TEST_PG_URL")
 
 
@@ -89,15 +91,4 @@ async def pg_config(tmp_path: Path) -> AsyncIterator[Config]:
         root=tmp_path,
     )
     yield config
-    from sqlalchemy.ext.asyncio import create_async_engine
-
-    from synalchemy.config import to_async_url
-
-    admin = create_async_engine(
-        to_async_url(base.set(database="postgres").render_as_string(hide_password=False)),
-        isolation_level="AUTOCOMMIT",
-    )
-    async with admin.connect() as conn:
-        for dbname in names.values():
-            await conn.execute(sa.text(f'DROP DATABASE IF EXISTS "{dbname}" WITH (FORCE)'))
-    await admin.dispose()
+    await drop_databases(base, names.values())

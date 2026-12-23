@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import uuid
 from pathlib import Path
 
 import pytest
@@ -9,51 +8,14 @@ from typer.testing import CliRunner
 from synalchemy.cli import app, migrate_app, migrations_app
 from synalchemy.engines import POOL_KINDS
 
+from .helpers import MODELS, invoke, write_project
+
 runner = CliRunner()
-
-MODELS = """
-import sqlalchemy as sa
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from synalchemy import DBNameMixin
-
-class Base(DBNameMixin, DeclarativeBase):
-    pass
-
-class User(Base):
-    __tablename__ = "users"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    {extra}
-
-class Event(Base):
-    __tablename__ = "events"
-    __db_name__ = "analytics"
-    id: Mapped[int] = mapped_column(primary_key=True)
-"""
 
 
 @pytest.fixture
 def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, str]:
-    module = f"cli_models_{uuid.uuid4().hex[:8]}"
-    (tmp_path / f"{module}.py").write_text(MODELS.format(extra=""))
-    (tmp_path / "synalchemy.toml").write_text(
-        f"""
-models = ["{module}"]
-metadata = "{module}:Base.metadata"
-[databases]
-default = "sqlite:///main.db"
-analytics = "sqlite:///analytics.db"
-"""
-    )
-    monkeypatch.chdir(tmp_path)
-    for var in ("SYNALCHEMY_CONFIG", "DATABASE_URL"):
-        monkeypatch.delenv(var, raising=False)
-    return tmp_path, module
-
-
-def invoke(cli, *args: str):
-    result = runner.invoke(cli, list(args))
-    assert result.exit_code == 0, result.output
-    return result.output
+    return write_project(tmp_path, monkeypatch)
 
 
 def test_cli_round_trip(project: tuple[Path, str]) -> None:
