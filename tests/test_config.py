@@ -88,3 +88,11 @@ def test_unknown_database_lookup() -> None:
     config = Config(databases={"default": "sqlite://"})
     with pytest.raises(ConfigError, match="Unknown database 'other'"):
         config.database("other")
+
+
+def test_root_is_not_a_config_key() -> None:
+    databases = {"default": "sqlite://"}
+    with pytest.raises(ConfigError, match="Unknown config key"):
+        Config.from_mapping({"databases": databases, "root": "/x"})
+    with pytest.raises(ConfigError, match=r"Unknown \[schema\] key"):
+        Config.from_mapping({"databases": databases, "schema": {"root": "/x"}})

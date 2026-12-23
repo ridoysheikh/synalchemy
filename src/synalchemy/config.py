@@ -17,7 +17,7 @@ import os
 import re
 import sys
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -45,22 +45,6 @@ _ASYNC_DRIVERS = {
     "mssql": "aioodbc",
     "oracle": "oracledb",
 }
-
-_CONFIG_KEYS = {
-    "databases",
-    "env_file",
-    "models",
-    "app",
-    "metadata",
-    "migrations_dir",
-    "version_table",
-    "exclude_tables",
-    "engine_defaults",
-    "schema",
-    "debug",
-    "checks",
-}
-
 
 # Engine options that environment variables can set; their text is converted to the type.
 _INT_OPTIONS = {"pool_size", "max_overflow", "pool_timeout", "pool_recycle"}
@@ -93,6 +77,13 @@ def _coerce(key: str, value: Any, where: str) -> Any:
             return False
         raise ConfigError(f"{where}: {key} must be true or false, got {value!r}.")
     return value
+
+
+def _reject_unknown(cls: type, data: Mapping[str, Any], label: str) -> None:
+    """Config keys are the fields of ``cls``, except ``root``, which is set by the loader."""
+    unknown = set(data) - ({f.name for f in fields(cls)} - {"root"})
+    if unknown:
+        raise ConfigError(f"Unknown {label} key(s): {', '.join(sorted(unknown))}.")
 
 
 def to_async_url(url: str) -> str:
@@ -198,9 +189,7 @@ class SchemaConfig:
             return value
         if not isinstance(value, Mapping):
             raise ConfigError("'schema' must be a table: export = true, dir = \"schema\".")
-        unknown = set(value) - {"export", "dir"}
-        if unknown:
-            raise ConfigError(f"Unknown [schema] key(s): {', '.join(sorted(unknown))}.")
+        _reject_unknown(cls, value, "[schema]")
         return cls(**value, root=root)
 
 
@@ -239,9 +228,7 @@ class ChecksConfig:
             return value
         if not isinstance(value, Mapping):
             raise ConfigError("'checks' must be a table, e.g. mode = \"warn\".")
-        unknown = set(value) - {"mode", "ignore", "n_plus_one", "repeated", "paths"}
-        if unknown:
-            raise ConfigError(f"Unknown [checks] key(s): {', '.join(sorted(unknown))}.")
+        _reject_unknown(cls, value, "[checks]")
         return cls(**value)
 
 
@@ -316,9 +303,7 @@ class Config:
     @classmethod
     def from_mapping(cls, data: Mapping[str, Any], *, root: Path | None = None) -> Config:
         data = {("debug" if key == "DEBUG" else key): value for key, value in data.items()}
-        unknown = set(data) - _CONFIG_KEYS
-        if unknown:
-            raise ConfigError(f"Unknown config key(s): {', '.join(sorted(unknown))}.")
+        _reject_unknown(cls, data, "config")
         values = dict(data)
         databases = values.pop("databases", None) or {}
         if not isinstance(databases, Mapping):
