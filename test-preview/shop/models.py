@@ -20,9 +20,6 @@ def enum_values(cls: type[enum.Enum]) -> list[str]:
     return [member.value for member in cls]
 
 
-# -- default database: the shop itself ---------------------------------------
-
-
 class OrderStatus(enum.Enum):
     pending = "pending"
     paid = "paid"
@@ -82,9 +79,6 @@ class OrderItem(Model):
     unit_price: Mapped[Decimal] = mapped_column(sa.Numeric(10, 2))
 
 
-# -- analytics database -------------------------------------------------------
-
-
 class EventKind(enum.Enum):
     page_view = "page_view"
     add_to_cart = "add_to_cart"
@@ -105,9 +99,6 @@ class Event(Model):
     created_at: Mapped[datetime] = mapped_column(server_default=sa.func.now())
     if SCHEMA_VERSION >= 2:
         utm_source: Mapped[str | None] = mapped_column(sa.String(50))
-
-
-# -- billing database ---------------------------------------------------------
 
 
 class PaymentStatus(enum.Enum):

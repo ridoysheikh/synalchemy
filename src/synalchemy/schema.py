@@ -90,9 +90,6 @@ def export(
     return paths
 
 
-# -- pieces ------------------------------------------------------------------
-
-
 def _dialect(db: SynAlchemy, name: str) -> Dialect:
     return registry.load(db.config.database(name).backend)()
 
@@ -247,13 +244,7 @@ def _sql(element: Any, dialect: Dialect) -> str:
 def _constraint_key(
     constraint: sa.Constraint, name_of: Any, dialect: Dialect
 ) -> tuple[str, str, tuple[str, ...], tuple[str, ...]]:
-    """Where a constraint sorts: its kind, its name, then what it is made of.
-
-    `table.constraints` is a set, and most constraints have no name, so a key of kind and name
-    alone ties and the set's iteration order decides: the same models gave a different file (and
-    fingerprint) on each run. Columns, and for a foreign key what it points at, or a check's SQL,
-    put every constraint in the same place every time.
-    """
+    """Sort key: kind, name, then contents, because unnamed constraints come from a set."""
     columns = tuple(c.name for c in getattr(constraint, "columns", ()))
     if isinstance(constraint, sa.ForeignKeyConstraint):
         made_of = tuple(f"{e.column.table.name}.{e.column.name}" for e in constraint.elements)

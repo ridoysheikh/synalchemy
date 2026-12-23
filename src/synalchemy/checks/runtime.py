@@ -85,8 +85,6 @@ class Monitor:
         for cls in session_classes:
             cls._monitor = self  # type: ignore[attr-defined]
 
-    # -- reporting -----------------------------------------------------------
-
     def report(self, code: str, message: str, skip: frozenset[str] = frozenset()) -> None:
         if code in self.settings.ignored or code in skip:
             return
@@ -124,8 +122,6 @@ class Monitor:
                 "reported": set(),
             }
         return state
-
-    # -- queries -------------------------------------------------------------
 
     def on_execute(self, orm_state: ORMExecuteState) -> None:
         if orm_state.is_select and orm_state.is_column_load:
@@ -266,8 +262,6 @@ class Monitor:
                 'injection; use bind parameters: text("... = :value").bindparams(value=x).',
                 skip,
             )
-
-    # -- flush ---------------------------------------------------------------
 
     def on_flush(self, session: Session, _context: Any, _instances: Any) -> None:
         skip_session = self._codes(session.info.get(IGNORE_OPTION))

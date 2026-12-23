@@ -28,9 +28,6 @@ def _schema_kwarg(schema: str | None) -> str:
     return f", schema={schema!r}" if schema else ""
 
 
-# -- operations --------------------------------------------------------------
-
-
 @Operations.register_operation("create_enum")
 class CreateEnumOp(MigrateOperation):
     """``CREATE TYPE name AS ENUM (...)`` (PostgreSQL only)."""
@@ -235,9 +232,6 @@ def _recreate_enum(operations: Operations, op: SyncEnumValuesOp, renames: dict[s
     operations.execute(f"DROP TYPE {old_type}")
 
 
-# -- rendering ---------------------------------------------------------------
-
-
 def _prefix(autogen_context: Any) -> str:
     return autogen_context.opts.get("alembic_module_prefix", "op.")
 
@@ -294,9 +288,6 @@ def render_item(type_: str, obj: Any, autogen_context: Any) -> str | bool:
         f"postgresql.ENUM({values}, name={obj.name!r}{_schema_kwarg(obj.schema)}, "
         "create_type=False)"
     )
-
-
-# -- comparison --------------------------------------------------------------
 
 
 def compare_enum_type(

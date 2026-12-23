@@ -112,8 +112,6 @@ class SynAlchemy:
     def __repr__(self) -> str:
         return f"SynAlchemy(databases={self.names!r})"
 
-    # -- engines -------------------------------------------------------------
-
     @property
     def names(self) -> list[str]:
         """Configured database names, ``"default"`` first."""
@@ -191,8 +189,6 @@ class SynAlchemy:
         finally:
             await self.dispose()
 
-    # -- sessions ------------------------------------------------------------
-
     def session(self, **kwargs: Any) -> AsyncSession:
         """New routing ``AsyncSession`` (use it as ``async with``)."""
         self._warn_models()
@@ -224,8 +220,6 @@ class SynAlchemy:
         """Async generator for dependency injection, e.g. ``Depends(db.get_session)``."""
         async with self.session() as session:
             yield session
-
-    # -- metadata ------------------------------------------------------------
 
     def tables_for(self, name: str) -> list[Table]:
         """Tables of the shared metadata that belong to ``name``."""
@@ -269,8 +263,6 @@ class SynAlchemy:
             metadata = self.metadata_for(name)
             async with self.engine(name).begin() as conn:
                 await conn.run_sync(metadata.drop_all)
-
-    # -- migrations ----------------------------------------------------------
 
     def migrator(self, name: str = DEFAULT_DB) -> Migrator:
         """Return the migration runner for database ``name``."""

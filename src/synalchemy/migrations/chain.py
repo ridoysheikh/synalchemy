@@ -120,8 +120,6 @@ class Chain:
                     revisions.append(rev)
         return cls(db_name, directory, revisions)
 
-    # -- structure -----------------------------------------------------------
-
     def _order(self) -> list[Revision]:
         revs = self.revisions
         children: dict[str | None, list[Revision]] = {}
@@ -214,8 +212,6 @@ class Chain:
             )
         new_position = position - count
         return self.ordered[new_position].id if new_position >= 0 else None
-
-    # -- repair --------------------------------------------------------------
 
     def rechain(
         self, applied_head: str | None, *, dry_run: bool = False

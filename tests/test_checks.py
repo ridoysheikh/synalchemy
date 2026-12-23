@@ -91,9 +91,6 @@ def db(tmp_path: Path, m: dict[str, Any]) -> SynAlchemy:
     return db
 
 
-# -- __checking_rules__ ----------------------------------------------------------------
-
-
 def test_rules_are_stored_and_resolved(m: dict[str, Any]) -> None:
     rules = rules_of(m["Project"].__table__)
     assert rules.tenant == ("org_id",)
@@ -144,9 +141,6 @@ def test_core_table_rules() -> None:
         info={"checking_rules": {"tenant": "org_id"}},
     )
     assert rules_of(table).tenant == ("org_id",)
-
-
-# -- model checks -------------------------------------------------------------------
 
 
 def test_model_checks() -> None:
@@ -200,9 +194,6 @@ def test_per_model_ignore() -> None:
     assert check_tables(Base.metadata.sorted_tables) == []
 
 
-# -- source scan ----------------------------------------------------------------------
-
-
 def test_source_scan() -> None:
     source = """
 from sqlalchemy import text
@@ -217,9 +208,6 @@ ok3 = text(f"SELECT {cols}")  # synalchemy: ignore[SYN130]
 """
     lines = [f.where for f in scan_source(source, "app.py")]
     assert lines == ["app.py:4", "app.py:5", "app.py:6", "app.py:7"]
-
-
-# -- runtime: tenants -----------------------------------------------------------------
 
 
 def test_tenant_filter_missing(db: SynAlchemy, m: dict[str, Any]) -> None:
@@ -296,9 +284,6 @@ def test_tenant_on_new_and_changed_rows(db: SynAlchemy, m: dict[str, Any]) -> No
     assert codes(caught) == ["SYN202", "SYN203"]
 
 
-# -- runtime: performance ---------------------------------------------------------------
-
-
 def test_n_plus_one(db: SynAlchemy, m: dict[str, Any]) -> None:
     Project = m["Project"]
     with db.sync_session() as s, warnings.catch_warnings(record=True) as caught:
@@ -351,9 +336,6 @@ def test_value_too_long(db: SynAlchemy, m: dict[str, Any]) -> None:
     assert codes(caught) == ["SYN230"]
 
 
-# -- runtime: raw SQL -------------------------------------------------------------------
-
-
 def test_inline_values_in_raw_sql(db: SynAlchemy) -> None:
     with db.sync_session() as s, warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -375,9 +357,6 @@ def test_session_level_set() -> None:
     assert not _SESSION_SET_RE.search("SET LOCAL app.org_id = 5")
     assert not _SESSION_SET_RE.search("SELECT set_config('app.org_id', '5', true)")
     assert not _SESSION_SET_RE.search("SET search_path = public")
-
-
-# -- modes, async, config -----------------------------------------------------------------
 
 
 def test_raise_mode(tmp_path: Path, m: dict[str, Any]) -> None:
@@ -438,9 +417,6 @@ def test_config_debug_and_checks(tmp_path: Path) -> None:
         Config(databases={"default": "sqlite://"}, checks={"mode": "loud"})
     with pytest.raises(ConfigError, match="Unknown \\[checks\\]"):
         Config(databases={"default": "sqlite://"}, checks={"modes": "warn"})
-
-
-# -- CLI --------------------------------------------------------------------------------
 
 
 def test_cli_check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

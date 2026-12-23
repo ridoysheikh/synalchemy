@@ -165,8 +165,6 @@ def build_sync_engine(db: DatabaseConfig, *, pool: str | None = None) -> Engine:
     return create_engine(url, **options)
 
 
-# -- database creation -------------------------------------------------------
-
 _SERVER_DATABASE = {
     "postgresql": "postgres",
     "mssql": "master",

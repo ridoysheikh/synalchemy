@@ -105,8 +105,6 @@ class Migrator:
         async with self.db.migration_engine(self.name).connect() as conn:
             yield conn
 
-    # -- reading state -------------------------------------------------------
-
     def _read_version(self, conn: Connection) -> str | None:
         if not inspect(conn).has_table(self.version_table.name):
             return None
@@ -128,8 +126,6 @@ class Migrator:
         chain.validate()
         applied_upto = chain.index(await self.current())
         return [(rev, i <= applied_upto) for i, rev in enumerate(chain.ordered)]
-
-    # -- moving --------------------------------------------------------------
 
     async def upgrade(self, target: str = "head") -> MoveResult:
         """Apply revisions up to ``target`` (``head`` by default)."""
@@ -215,8 +211,6 @@ class Migrator:
             async with conn.begin():
                 await conn.execute(text(release), params)
 
-    # -- generating ----------------------------------------------------------
-
     async def make_revision(
         self, message: str, *, empty: bool = False, use_async: bool = False
     ) -> Path | None:
@@ -253,8 +247,6 @@ class Migrator:
         """``True`` when the models differ from the database."""
         async with self.connect() as conn:
             return await conn.run_sync(autogen.render_diff, self.db, self.name) is not None
-
-    # -- offline -------------------------------------------------------------
 
     def sql(self, from_ref: str | None = None, to_ref: str = "head") -> str:
         """Render the SQL for moving ``from_ref`` -> ``to_ref`` without connecting."""
