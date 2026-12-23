@@ -216,6 +216,19 @@ async def test_offline_sql(make_db) -> None:
     assert "INSERT INTO synalchemy_version" in sql
 
 
+async def test_offline_sql_tracks_the_version(make_db) -> None:
+    db = make_db(build_models())
+    migrator = db.migrator()
+    try:
+        await migrator.make_revision("initial")
+    finally:
+        await db.dispose()
+    up, down = migrator.sql(), migrator.sql("head", "base")
+    assert f"INSERT INTO synalchemy_version (version_num) VALUES ('{migrator.chain.head}')" in up
+    assert "DELETE FROM synalchemy_version" in down
+    assert "INSERT INTO synalchemy_version" not in down
+
+
 class Vector(sa.types.UserDefinedType):
     """Stand-in for a third-party column type such as pgvector's ``Vector``."""
 

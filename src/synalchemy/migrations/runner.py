@@ -5,8 +5,8 @@ from __future__ import annotations
 import inspect as pyinspect
 import io
 import zlib
-from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -24,7 +24,7 @@ from synalchemy.migrations import ASYNC_CONNECTION_KEY, _current_connection, aut
 from synalchemy.migrations.chain import UP, Chain, Revision
 
 if TYPE_CHECKING:
-    from sqlalchemy import Connection
+    from sqlalchemy import Connection, Executable
 
     from synalchemy.core import SynAlchemy
 
@@ -67,6 +67,21 @@ class Status:
 
 def version_table(name: str) -> Table:
     return Table(name, MetaData(), Column("version_num", String(64), primary_key=True))
+
+
+def _version_after(revision: Revision, direction: str) -> str | None:
+    return revision.id if direction == UP else revision.down
+
+
+@contextmanager
+def _op_proxy(context: MigrationContext) -> Iterator[Operations]:
+    """Point ``alembic.op`` at ``context`` while sync revisions run."""
+    operations = Operations(context)
+    operations._install_proxy()
+    try:
+        yield operations
+    finally:
+        operations._remove_proxy()
 
 
 class Migrator:
@@ -146,7 +161,6 @@ class Migrator:
 
     async def _apply(self, conn: AsyncConnection, revision: Revision, direction: str) -> None:
         fn = revision.function(direction)
-        new_version = revision.id if direction == UP else revision.down
         sync_conn = conn.sync_connection
         assert sync_conn is not None
         sync_conn.info[ASYNC_CONNECTION_KEY] = conn
@@ -156,7 +170,7 @@ class Migrator:
                 await fn()
             else:
                 await conn.run_sync(self._run_sync_revision, fn)
-            await conn.run_sync(self._write_version, new_version)
+            await conn.run_sync(self._write_version, _version_after(revision, direction))
         except Exception as exc:
             raise MigrationError(
                 f"{self.name}: {direction}grade of {revision.id} ({revision.path.name}) "
@@ -168,17 +182,18 @@ class Migrator:
 
     @staticmethod
     def _run_sync_revision(conn: Connection, fn: Callable[[], Any]) -> None:
-        operations = Operations(MigrationContext.configure(connection=conn))
-        operations._install_proxy()
-        try:
+        with _op_proxy(MigrationContext.configure(connection=conn)):
             fn()
-        finally:
-            operations._remove_proxy()
+
+    def _version_statements(self, version: str | None) -> list[Executable]:
+        statements: list[Executable] = [delete(self.version_table)]
+        if version is not None:
+            statements.append(insert(self.version_table).values(version_num=version))
+        return statements
 
     def _write_version(self, conn: Connection, version: str | None) -> None:
-        conn.execute(delete(self.version_table))
-        if version is not None:
-            conn.execute(insert(self.version_table).values(version_num=version))
+        for statement in self._version_statements(version):
+            conn.execute(statement)
 
     @asynccontextmanager
     async def _lock(self, conn: AsyncConnection) -> AsyncIterator[None]:
@@ -251,9 +266,7 @@ class Migrator:
             dialect_name=make_url(self.database.url).get_backend_name(),
             opts={"as_sql": True, "output_buffer": buffer, "literal_binds": True},
         )
-        operations = Operations(context)
-        operations._install_proxy()
-        try:
+        with _op_proxy(context) as operations:
             if start is None:
                 operations.execute(CreateTable(self.version_table, if_not_exists=True))
             for revision, direction in chain.steps(start, target):
@@ -264,10 +277,6 @@ class Migrator:
                     )
                 buffer.write(f"\n-- {direction}: {revision.id} {revision.message}\n")
                 fn()
-                new_version = revision.id if direction == UP else revision.down
-                operations.execute(delete(self.version_table))
-                if new_version is not None:
-                    operations.execute(insert(self.version_table).values(version_num=new_version))
-        finally:
-            operations._remove_proxy()
+                for statement in self._version_statements(_version_after(revision, direction)):
+                    operations.execute(statement)
         return buffer.getvalue()
