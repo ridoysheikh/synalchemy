@@ -2,6 +2,14 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org); until 1.0, minor versions may contain breaking changes, and each entry says how to upgrade.
 
+## [0.4.2]
+
+Nothing to change when upgrading.
+
+### Fixed
+
+- The config file that `migrations init` writes left `external` out of its list of pool kinds. It now lists every kind.
+
 ## [0.4.1]
 
 Nothing to change when upgrading. A revision that 0.4.0 wrote for a model with `__checking_rules__` still fails: delete the `info={'checking_rules': ...}` argument (and the comma before it) from its `op.create_table(...)` calls, or delete the unapplied file and run `migrations make` again.
