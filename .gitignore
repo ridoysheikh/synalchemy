@@ -12,3 +12,5 @@ htmlcov/
 *.db
 *.sqlite3
 .env
+CLAUDE.md
+plan/
