@@ -14,6 +14,7 @@ from synalchemy.cli._common import (
     handle_errors,
     load_app,
     run,
+    run_scripts,
     select_databases,
     short,
 )
@@ -21,6 +22,7 @@ from synalchemy.core import SynAlchemy
 from synalchemy.exceptions import ConfigError
 from synalchemy.migrations.chain import UP
 from synalchemy.migrations.runner import Migrator, MoveResult
+from synalchemy.scripts import load_script
 
 migrate_app = typer.Typer(
     name="migrate",
@@ -61,14 +63,28 @@ def _move_all(
     names: list[str],
     action: Callable[[Migrator], Awaitable[MoveResult]],
     parallel: bool = False,
+    with_scripts: bool = True,
 ) -> None:
-    async def go() -> list[MoveResult]:
+    # loaded first, so a missing file fails before anything changes
+    scripts = {
+        name: [
+            load_script(path, app.config.label(path))
+            for path in app.config.after_migrate_scripts(name)
+        ]
+        for name in (names if with_scripts else [])
+    }
+
+    async def go() -> None:
         migrators = [app.migrator(name) for name in names]
         if parallel:
-            return list(await asyncio.gather(*(action(m) for m in migrators)))
-        return [await action(m) for m in migrators]
+            results = list(await asyncio.gather(*(action(m) for m in migrators)))
+        else:
+            results = [await action(m) for m in migrators]
+        _report(results)
+        ran = {r.db_name: scripts[r.db_name] for r in results if with_scripts and r.at_head}
+        await run_scripts(app, ran)
 
-    _report(run(app, go()))
+    run(app, go())
 
 
 def _upgrade(
@@ -123,7 +139,9 @@ def down(
 ) -> None:
     """Revert the last N applied revisions (default 1)."""
     app = load_app(_pick_config(config, ctx))  # type: ignore[arg-type]
-    _move_all(app, select_databases(app, _pick(db, ctx)), lambda m: m.downgrade(steps))
+    names = select_databases(app, _pick(db, ctx))
+    # no scripts, so a missing file can't block a rollback
+    _move_all(app, names, lambda m: m.downgrade(steps), with_scripts=False)
 
 
 @migrate_app.command("to")

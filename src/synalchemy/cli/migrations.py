@@ -33,6 +33,7 @@ _CONFIG_STUB = """\
 # SynAlchemy configuration. Strings support ${ENV_VAR} and ${ENV_VAR:-fallback}.
 models = ["app.models"]          # modules to import so every model is registered
 migrations_dir = "migrations"
+# after_migrate = ["sql/common.sql"]  # .sql files to run after `migrate`, on every database
 
 # [engine_defaults]              # applied to every database
 # pool = "queue"                 # {pools}
@@ -40,6 +41,7 @@ migrations_dir = "migrations"
 
 [databases.default]
 url = "${DATABASE_URL:-sqlite+aiosqlite:///./app.db}"
+# after_migrate = ["sql/rls.sql"]  # only this database
 
 # [databases.analytics]          # models with __db_name__ = "analytics" go here
 # url = "${ANALYTICS_DATABASE_URL}"

@@ -17,8 +17,9 @@ from sqlalchemy import Column, MetaData, String, Table, delete, insert, inspect,
 from sqlalchemy.ext.asyncio import AsyncConnection
 from sqlalchemy.schema import CreateTable
 
+from synalchemy import scripts
 from synalchemy.engines import ensure_database
-from synalchemy.exceptions import MigrationError
+from synalchemy.exceptions import MigrationError, ScriptError
 from synalchemy.migrations import ASYNC_CONNECTION_KEY, _current_connection, autogen, naming
 from synalchemy.migrations.chain import UP, Chain, Revision
 
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
     from sqlalchemy import Connection, Executable
 
     from synalchemy.core import SynAlchemy
+    from synalchemy.scripts import Script
 
 # Session-level locks so two `migrate` processes can't run on the same database at once.
 # Each entry: (acquire SQL, release SQL); :key is an int, :name a string.
@@ -50,10 +52,15 @@ class MoveResult:
     from_rev: str | None
     to_rev: str | None
     steps: list[tuple[Revision, str]] = field(default_factory=list)
+    head: str | None = None
 
     @property
     def changed(self) -> bool:
         return bool(self.steps)
+
+    @property
+    def at_head(self) -> bool:
+        return self.to_rev == self.head
 
 
 @dataclass
@@ -148,11 +155,20 @@ class Migrator:
             async with conn.begin():
                 current = await conn.run_sync(self._read_version)
             target = resolve(chain, current)
-            result = MoveResult(self.name, current, target, chain.steps(current, target))
+            steps = chain.steps(current, target)
+            result = MoveResult(self.name, current, target, steps, chain.head)
             for revision, direction in result.steps:
                 async with conn.begin():
                     await self._apply(conn, revision, direction)
             return result
+
+    async def run_script(self, script: Script) -> None:
+        """Run a ``.sql`` script on this database, under the migration lock."""
+        try:
+            async with self.connect() as conn, self._lock(conn):
+                await scripts.execute(conn, script.sql)
+        except Exception as exc:
+            raise ScriptError(f"{self.name}: {script.label} failed: {exc}") from exc
 
     async def _apply(self, conn: AsyncConnection, revision: Revision, direction: str) -> None:
         fn = revision.function(direction)

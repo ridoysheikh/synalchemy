@@ -23,6 +23,10 @@ class MigrationError(SynAlchemyError):
     """Applying, reverting, or generating a migration failed."""
 
 
+class ScriptError(SynAlchemyError):
+    """A ``.sql`` script couldn't be read, or failed."""
+
+
 class CheckError(SynAlchemyError):
     """A runtime check failed while ``[checks] mode = "raise"``."""
 

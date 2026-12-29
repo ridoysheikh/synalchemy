@@ -14,8 +14,9 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from synalchemy import Config, DBNameMixin, SynAlchemy
+from synalchemy import Config, DBNameMixin, ScriptError, SynAlchemy
 from synalchemy.config import to_async_url
+from synalchemy.scripts import Script
 
 from .helpers import drop_databases
 
@@ -145,5 +146,38 @@ async def test_lifecycle(dialect: tuple[str, Config]) -> None:
         async with db.migration_engine().connect() as conn:
             names = await conn.run_sync(lambda c: sa.inspect(c).get_table_names())
         assert "users" not in names
+    finally:
+        await db.dispose()
+
+
+async def test_scripts(dialect: tuple[str, Config]) -> None:
+    kind, config = dialect
+    begin = "BEGIN TRANSACTION" if kind == "mssql" else "BEGIN"
+    db = SynAlchemy(config=config, metadata=models(["admin"]))
+    try:
+        migrator = db.migrator()
+        for placeholder in ("", "-- nothing yet\n/* later */\n"):
+            await migrator.run_script(Script("todo", placeholder))
+        if kind == "oracle":  # one statement per script
+            await migrator.run_script(Script("seed", "CREATE TABLE users (id INTEGER)"))
+            await migrator.run_script(Script("row", "INSERT INTO users VALUES (1)"))
+            async with db.migration_engine().connect() as conn:
+                rows = await conn.exec_driver_sql("SELECT id FROM users")
+                assert rows.scalars().all() == [1]
+            return
+        await migrator.run_script(
+            Script(
+                "seed",
+                "CREATE TABLE users (id INTEGER, name VARCHAR(20));\n"
+                f"{begin};\n"
+                "INSERT INTO users VALUES (1, '100% :sure');\n"
+                "INSERT INTO users VALUES (2, 'bo');\n",
+            )
+        )
+        with pytest.raises(ScriptError, match="nowhere"):
+            await migrator.run_script(Script("bad", "SELECT 1; SELECT * FROM nowhere;"))
+        async with db.migration_engine().connect() as conn:
+            rows = await conn.exec_driver_sql("SELECT name FROM users ORDER BY id")
+            assert rows.scalars().all()[1] == "bo"
     finally:
         await db.dispose()

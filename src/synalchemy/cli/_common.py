@@ -17,6 +17,7 @@ from synalchemy.config import Config
 from synalchemy.core import SynAlchemy, import_string
 from synalchemy.default import db as default_db
 from synalchemy.exceptions import ConfigError, SynAlchemyError
+from synalchemy.scripts import Script
 
 T = TypeVar("T")
 
@@ -70,6 +71,13 @@ def run(app: SynAlchemy, coro: Awaitable[T]) -> T:
             await app.dispose()
 
     return asyncio.run(main())
+
+
+async def run_scripts(app: SynAlchemy, scripts: dict[str, list[Script]]) -> None:
+    for name, items in scripts.items():
+        for script in items:
+            await app.migrator(name).run_script(script)
+            typer.echo(f"{name}: ran {script.label}")
 
 
 def handle_errors(fn: Callable[..., T]) -> Callable[..., T]:

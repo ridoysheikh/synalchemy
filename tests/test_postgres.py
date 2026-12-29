@@ -10,7 +10,8 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from synalchemy import Config, DBNameMixin, MigrationError, SynAlchemy
+from synalchemy import Config, DBNameMixin, MigrationError, ScriptError, SynAlchemy
+from synalchemy.scripts import Script
 
 from .conftest import build_models
 
@@ -209,3 +210,30 @@ async def test_live_rls_checks(pg_config: Config) -> None:
         ("SYN122", "loose"),
         ("SYN120", "off"),
     }
+
+
+async def test_script_with_dollar_quotes_and_rls(pg_config: Config) -> None:
+    db = SynAlchemy(config=pg_config, metadata=build_models())
+    sql = """
+    CREATE TABLE IF NOT EXISTS notes (id int);
+    ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
+    DROP POLICY IF EXISTS everyone ON notes;
+    CREATE POLICY everyone ON notes USING (true);
+    CREATE OR REPLACE FUNCTION two() RETURNS int LANGUAGE plpgsql AS $$
+    BEGIN
+        RETURN 2;
+    END;
+    $$;
+    """
+    try:
+        migrator = db.migrator()
+        for _ in range(2):  # safe to rerun
+            await migrator.run_script(Script("rls", sql))
+        assert await scalar(db, "SELECT two()") == 2
+        assert await scalar(db, "SELECT relrowsecurity FROM pg_class WHERE relname = 'notes'")
+        # a failed script frees the lock and reports its own error
+        with pytest.raises(ScriptError, match="nowhere"):
+            await migrator.run_script(Script("bad", "BEGIN; SELECT * FROM nowhere;"))
+        await asyncio.wait_for(db.migrator().run_script(Script("after", "SELECT 1")), 5)
+    finally:
+        await db.dispose()

@@ -8,6 +8,7 @@ from synalchemy import __version__
 from synalchemy.cli.check import check_command
 from synalchemy.cli.migrate import migrate_app
 from synalchemy.cli.migrations import migrations_app
+from synalchemy.cli.run import run_command
 
 app = typer.Typer(
     name="synalchemy",
@@ -18,6 +19,7 @@ app = typer.Typer(
 app.add_typer(migrations_app, name="migrations")
 app.add_typer(migrate_app, name="migrate")
 app.command("check")(check_command)
+app.command("run")(run_command)
 
 
 @app.command()

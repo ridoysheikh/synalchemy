@@ -11,6 +11,7 @@ from synalchemy.exceptions import (
     ConfigError,
     MigrationError,
     RoutingError,
+    ScriptError,
     SynAlchemyError,
     SynAlchemyWarning,
 )
@@ -34,6 +35,7 @@ __all__ = [
     "MigrationError",
     "Model",
     "RoutingError",
+    "ScriptError",
     "SynAlchemy",
     "SynAlchemyError",
     "SynAlchemyWarning",

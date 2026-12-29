@@ -96,3 +96,22 @@ def test_root_is_not_a_config_key() -> None:
         Config.from_mapping({"databases": databases, "root": "/x"})
     with pytest.raises(ConfigError, match=r"Unknown \[schema\] key"):
         Config.from_mapping({"databases": databases, "schema": {"root": "/x"}})
+
+
+def test_after_migrate_entries() -> None:
+    config = Config(
+        databases={"default": {"url": "sqlite://", "after_migrate": "rls.sql"}},
+        after_migrate=["shared.sql", ""],
+        root=Path("/project"),
+    )
+    assert config.after_migrate_scripts("default") == [
+        Path("/project/shared.sql"),
+        Path("/project/rls.sql"),
+    ]
+    assert "after_migrate" not in config.database("default").engine_options
+
+
+@pytest.mark.parametrize("value", ["SELECT 1", "sql/", 5, [5]])
+def test_after_migrate_takes_only_sql_files(value: object) -> None:
+    with pytest.raises(ConfigError, match="after_migrate"):
+        Config(databases={"default": "sqlite://"}, after_migrate=value)

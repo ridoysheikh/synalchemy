@@ -76,6 +76,16 @@ def _reject_unknown(cls: type, data: Mapping[str, Any], label: str) -> None:
         raise ConfigError(f"Unknown {label} key(s): {', '.join(sorted(unknown))}.")
 
 
+def _sql_files(value: Any, where: str) -> list[str]:
+    """``after_migrate``: a ``.sql`` path or a list of them; empty entries mean not set."""
+    items = [value] if isinstance(value, str) else value
+    if not isinstance(items, list) or not all(
+        isinstance(item, str) and (not item or item.lower().endswith(".sql")) for item in items
+    ):
+        raise ConfigError(f"{where}: after_migrate takes .sql file paths, got {value!r}.")
+    return [item for item in items if item]
+
+
 def to_async_url(url: str) -> str:
     """Return ``url`` with an async driver filled in when none is given."""
     try:
@@ -102,6 +112,7 @@ class DatabaseConfig:
     pool: str | None = None
     create_if_missing: bool = False
     engine_options: dict[str, Any] = field(default_factory=dict)
+    after_migrate: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if not _NAME_RE.match(self.name):
@@ -119,6 +130,7 @@ class DatabaseConfig:
             key: _coerce(key, value, self.name) for key, value in self.engine_options.items()
         }
         _check_pool(self.pool, self.name)
+        self.after_migrate = _sql_files(self.after_migrate, self.name)
 
     def __repr__(self) -> str:
         safe_url = make_url(self.url).render_as_string(hide_password=True)
@@ -141,9 +153,8 @@ class DatabaseConfig:
             if not url:
                 raise ConfigError(f"Database {name!r} has no 'url'.")
             engine_options = dict(options.pop("engine_options", {}))
-            known = {
-                k: options.pop(k) for k in ("sync_url", "migration_url", "pool") if k in options
-            }
+            keys = ("sync_url", "migration_url", "pool", "after_migrate")
+            known = {k: options.pop(k) for k in keys if k in options}
             create = options.pop("create_if_missing", False)
             engine_options.update(options)  # any other key goes to the engine
             return cls(
@@ -238,6 +249,7 @@ class Config:
     schema: SchemaConfig = field(default_factory=SchemaConfig)
     debug: bool = False
     checks: ChecksConfig = field(default_factory=ChecksConfig)
+    after_migrate: list[str] = field(default_factory=list)
     root: Path = field(default_factory=Path.cwd)
 
     def __post_init__(self) -> None:
@@ -264,6 +276,7 @@ class Config:
         self.schema = SchemaConfig.parse(self.schema, self.root)
         self.debug = _coerce("debug", self.debug, "debug")
         self.checks = ChecksConfig.parse(self.checks)
+        self.after_migrate = _sql_files(self.after_migrate, "config")
         # A relative SQLite file is relative to the config file, like `migrations_dir`,
         # so the app and the CLIs find it from any folder.
         for db in self.databases.values():
@@ -278,6 +291,15 @@ class Config:
         if self.migrations_dir.is_absolute():
             return self.migrations_dir
         return self.root / self.migrations_dir
+
+    def after_migrate_scripts(self, name: str) -> list[Path]:
+        """Scripts to run on ``name``: the shared ones, then its own."""
+        files = [*self.after_migrate, *self.database(name).after_migrate]
+        return [self.root / file for file in files]
+
+    def label(self, path: Path) -> str:
+        """``path`` as shown to the user: relative to the config file when inside it."""
+        return str(path.relative_to(self.root) if path.is_relative_to(self.root) else path)
 
     @property
     def names(self) -> list[str]:
