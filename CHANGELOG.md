@@ -2,6 +2,18 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org); until 1.0, minor versions may contain breaking changes, and each entry says how to upgrade.
 
+## [0.5.0]
+
+Nothing to change when upgrading.
+
+### Added
+
+- `after_migrate`: `.sql` files that `migrate` runs when it finishes, for every database or for one. See [SQL after migrations](docs/guides/migrations.md#sql-after-migrations).
+- `synalchemy run`: run SQL (`-s`) or one `.sql` file (`-d`).
+- `ScriptError` and `Migrator.run_script()`.
+
+Scripts are tested on PostgreSQL, MySQL, MariaDB, SQLite and Oracle, not yet on SQL Server.
+
 ## [0.4.2]
 
 Nothing to change when upgrading.

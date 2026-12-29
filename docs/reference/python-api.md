@@ -56,6 +56,7 @@ await m.status()            # Status(db_name, current, head, pending)
 await m.history()           # [(Revision, applied), ...]
 await m.make_revision("msg", empty=False, use_async=False)   # Path, or None if no changes
 m.sql(from_ref=None, to_ref="head")                          # offline SQL text
+await m.run_script(Script("grants", "GRANT …"))              # synalchemy.scripts.Script(label, sql)
 ```
 
 ## Schema export (`synalchemy.schema`)
@@ -87,4 +88,4 @@ schema.export(db, names=None, directory=None)   # write <name>.json files; retur
 
 ## Errors
 
-All derive from `SynAlchemyError`: `ConfigError`, `RoutingError`, `ChainError`, `MigrationError`.
+All derive from `SynAlchemyError`: `ConfigError`, `RoutingError`, `ChainError`, `MigrationError`, `ScriptError`.

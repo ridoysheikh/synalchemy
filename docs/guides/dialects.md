@@ -20,6 +20,6 @@ Everything works on every dialect. These are the differences worth knowing:
 - **PostgreSQL:** sync engines need `synalchemy[postgres-sync]` (psycopg).
 - **MySQL / MariaDB:** the `mysql` extra needs SQLAlchemy 2.0.50+. Connections recycle every hour by default, to stay under `wait_timeout`.
 - **SQL Server:** install Microsoft's ODBC Driver 18 and pass `?driver=ODBC+Driver+18+for+SQL+Server` in the URL. Add `&TrustServerCertificate=yes` for local servers with self-signed certificates.
-- **Oracle:** create the user or schema yourself. python-oracledb's thin mode needs no Oracle client.
+- **Oracle:** a `.sql` script holds one statement, without the trailing `;`. Create the user or schema yourself. python-oracledb's thin mode needs no Oracle client.
 
 Dialect-specific SQL types, options and quirks are SQLAlchemy's: see [Dialects](https://docs.sqlalchemy.org/en/20/dialects/).

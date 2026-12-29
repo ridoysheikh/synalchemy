@@ -5,10 +5,11 @@
 | `migrations` | create and inspect revision files. Never changes a schema (it may read databases to compare). |
 | `migrate` | apply revisions to databases |
 | `synalchemy check` | look for common mistakes in models, source files and databases ([Checks](../guides/checks.md)) |
+| `synalchemy run` | run SQL by hand |
 
 Both also run as `synalchemy migrations …`, `synalchemy migrate …` and `python -m synalchemy …`.
 
-**Every command accepts:**
+**Every command accepts** (`run` differs: see below)**:**
 
 | Option | Meaning |
 | --- | --- |
@@ -49,6 +50,18 @@ With `[schema] export = true`, `make` and `rechain` also rewrite the schema file
 | `migrate to REV` | goes up or down to `REV`; needs `--db` with several databases, except for `head` / `base` |
 | `migrate status` | current revision, head and pending count per database |
 
+A successful `migrate`, `up` or `to` also runs the [`after_migrate` scripts](../guides/migrations.md#sql-after-migrations).
+
+## synalchemy run
+
+| Command | Does |
+| --- | --- |
+| `synalchemy run -s "SQL"` | runs the SQL you type |
+| `synalchemy run -d FILE.sql` | runs one `.sql` file, relative to the current folder |
+| `  --db NAME` | on this database; repeat for several (default: `default`) |
+
+Pass exactly one of `-s` and `-d`. Here `-d` is the file, so there is no short form of `--db`. It reports success or the error; query results aren't printed.
+
 ## synalchemy check
 
 | Command | Does |
@@ -69,5 +82,7 @@ migrate to base --db default                # empty default's schema
 migrate up --sql --db billing > billing.sql
 migrations check                            # in CI
 migrations export                           # rebuild schema/<db>.json
+synalchemy run -s "ANALYZE"                 # on default
+synalchemy run -d sql/rls.sql --db billing
 synalchemy check --live                     # in CI
 ```

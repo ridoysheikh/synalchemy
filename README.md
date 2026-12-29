@@ -8,6 +8,7 @@ Async multi-database toolkit for **SQLAlchemy 2.x**.
 - **One session for all of them.** Every query goes to the right database.
 - **Async migrations per database.** Timestamped, strictly linear revision files, with `migrations` to write them and `migrate` to apply them.
 - **ENUM changes migrated on every dialect.**
+- **SQL scripts after migrations.** List `.sql` files for every database or one (row level security, views, grants), or run one with `synalchemy run`.
 - **Checks for common mistakes.** `__checking_rules__ = {"tenant": "org_id"}` on a model, then `synalchemy check` in CI and `debug = true` while developing catch missing tenant filters, N+1 loops, unbounded strings, SQL built with f-strings and unforced RLS.
 - **PostgreSQL, MySQL, MariaDB, SQLite, SQL Server and Oracle.**
 

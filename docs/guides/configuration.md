@@ -85,6 +85,7 @@ A database can also be a single string: `analytics = "sqlite:///a.db"`.
 | `schema` | – | the [schema export](schema-export.md) table (below) |
 | `debug` | `false` | run the [runtime checks](checks.md) on every session; `DEBUG` also works |
 | `checks` | – | the [checks](checks.md#debug--true) table: `mode`, `ignore`, `n_plus_one`, `repeated`, `paths` |
+| `after_migrate` | `[]` | `.sql` files [`migrate` runs](migrations.md#sql-after-migrations) on every database |
 
 **`[schema]`**
 
@@ -102,4 +103,5 @@ A database can also be a single string: `analytics = "sqlite:///a.db"`.
 | `migration_url` | URL the CLIs migrate through, unpooled; `url` when unset. Point it at the direct endpoint when `url` is a pooler |
 | `pool` | `auto`, `queue`, `null`, `external`, `static` or `single` ([Engines and pools](engines-and-pools.md)) |
 | `create_if_missing` | create the database on first connect (not on Oracle) |
+| `after_migrate` | `.sql` files [`migrate` runs](migrations.md#sql-after-migrations) on this database |
 | anything else | passed to SQLAlchemy's [`create_engine`](https://docs.sqlalchemy.org/en/20/core/engines.html#sqlalchemy.create_engine): `pool_size`, `echo`, `connect_args`, `isolation_level`, … |

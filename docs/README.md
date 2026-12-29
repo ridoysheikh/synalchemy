@@ -33,6 +33,8 @@ Each page answers one question and stays short. Find what you want to do below a
 | …do this | Read |
 | --- | --- |
 | create and apply migrations | [Migrations](guides/migrations.md) |
+| run `.sql` files after migrating, e.g. row level security | [Migrations › SQL after migrations](guides/migrations.md#sql-after-migrations) |
+| run SQL or a `.sql` file by hand | [CLI reference › synalchemy run](reference/cli.md#synalchemy-run) |
 | write a data migration or an async revision | [Migrations › Hand-written revisions](guides/migrations.md#hand-written-revisions) |
 | fix "has several children" after a git merge | [Migrations › Branches](guides/migrations.md#branches-after-a-git-merge) |
 | add, remove or rename ENUM values | [ENUMs](guides/enums.md) |
@@ -43,7 +45,7 @@ Each page answers one question and stays short. Find what you want to do below a
 
 | …do this | Read |
 | --- | --- |
-| every `migrations` / `migrate` command and flag | [CLI reference](reference/cli.md) |
+| every `migrations`, `migrate` and `synalchemy` command and flag | [CLI reference](reference/cli.md) |
 | every check and its code | [Checks › The checks](guides/checks.md#the-checks) |
 | every config key | [Configuration › All keys](guides/configuration.md#all-keys) |
 | the Python API (`SynAlchemy`, `Migrator`, helpers) | [Python API](reference/python-api.md) |
