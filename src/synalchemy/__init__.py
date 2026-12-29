@@ -17,7 +17,7 @@ from synalchemy.exceptions import (
 )
 from synalchemy.model import DB_NAME_KEY, DBNameMixin, Model, db_name_of
 
-__version__ = "0.4.2"
+__version__ = "0.5.0"
 
 __all__ = [
     "DB_NAME_KEY",
