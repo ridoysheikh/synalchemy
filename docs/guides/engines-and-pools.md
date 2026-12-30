@@ -20,6 +20,8 @@ The sync engine's URL comes from `sync_url`, or is derived from the async one:
 | aioodbc | pyodbc |
 | oracledb, psycopg | same driver |
 
+A PostgreSQL URL may say `ssl=require` or `sslmode=require`, in `url`, `sync_url` or `migration_url`: each driver is given the spelling it takes. A sync URL also leaves out asyncpg's own options, such as `prepared_statement_cache_size`.
+
 ## Choose a pool
 
 Set `pool` per database, or once in `[engine_defaults]`:

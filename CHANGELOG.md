@@ -2,6 +2,14 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org); until 1.0, minor versions may contain breaking changes, and each entry says how to upgrade.
 
+## [0.5.1]
+
+Nothing to change when upgrading.
+
+### Fixed
+
+- A PostgreSQL URL may say `ssl=` or `sslmode=`. Before, `?ssl=require` worked for async sessions and made every sync session fail with `invalid connection option "ssl"`. A sync URL built from an asyncpg one also leaves out asyncpg's own options, such as `prepared_statement_cache_size`.
+
 ## [0.5.0]
 
 Nothing to change when upgrading.

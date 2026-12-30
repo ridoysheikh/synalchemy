@@ -149,3 +149,46 @@ def test_explicit_sync_url_is_used() -> None:
 )
 def test_sqlite_file(url: str, expected: str | None) -> None:
     assert sqlite_file(url) == expected
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("postgresql://u@h/d?sslmode=require", "postgresql+asyncpg://u@h/d?ssl=require"),
+        ("postgresql://u@h/d?ssl=require", "postgresql+asyncpg://u@h/d?ssl=require"),
+        ("postgres://u@h/d?sslmode=verify-full", "postgresql+asyncpg://u@h/d?ssl=verify-full"),
+        ("postgresql://u@h/d?ssl=true", "postgresql+asyncpg://u@h/d?ssl=require"),
+        ("postgresql://u@h/d?ssl=false", "postgresql+asyncpg://u@h/d?ssl=disable"),
+        (
+            "postgresql://u@h/d?sslmode=require&ssl=disable",
+            "postgresql+asyncpg://u@h/d?ssl=disable",
+        ),
+        ("postgresql+psycopg://u@h/d?ssl=require", "postgresql+psycopg://u@h/d?sslmode=require"),
+        ("mysql://u@h/d?ssl=true", "mysql+aiomysql://u@h/d?ssl=true"),
+    ],
+)
+def test_async_url_takes_either_ssl_spelling(url: str, expected: str) -> None:
+    assert cfg(url).url == expected
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "ssl=require",
+        "sslmode=require",
+        "ssl=require&prepared_statement_cache_size=0&statement_cache_size=0&command_timeout=30",
+    ],
+)
+def test_sync_url_keeps_only_what_the_sync_driver_takes(query: str) -> None:
+    url = cfg(f"postgresql://u:p%40ss@h/d?{query}").url
+    assert to_sync_url(url) == "postgresql+psycopg://u:p%40ss@h/d?sslmode=require"
+
+
+def test_explicit_sync_and_migration_urls_take_either_spelling() -> None:
+    db = cfg(
+        "postgresql://u@h/d",
+        sync_url="postgresql+psycopg2://u@h/d?ssl=require",
+        migration_url="postgresql://u@h/d?sslmode=require",
+    )
+    assert db.sync_url == "postgresql+psycopg2://u@h/d?sslmode=require"
+    assert db.migration_url == "postgresql+asyncpg://u@h/d?ssl=require"

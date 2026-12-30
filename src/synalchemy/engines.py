@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import create_engine, text
-from sqlalchemy.engine import Engine, make_url
+from sqlalchemy.engine import URL, Engine, make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import (
     AsyncAdaptedQueuePool,
@@ -55,6 +55,34 @@ _SYNC_DRIVERS = {
     "psycopg_async": "psycopg",
 }
 
+# asyncpg says ``ssl`` where libpq says ``sslmode``; each refuses the other's spelling.
+_SSL_SWITCH = {"true": "require", "false": "disable"}
+_ASYNCPG_ONLY = (
+    "statement_cache_size",
+    "prepared_statement_cache_size",
+    "prepared_statement_name_func",
+    "max_cached_statement_lifetime",
+    "max_cacheable_statement_size",
+    "command_timeout",
+)
+_LIBPQ_DRIVERS = ("", "psycopg", "psycopg_async", "psycopg2")
+
+
+def for_driver(url: URL) -> URL:
+    """A PostgreSQL URL's options as its driver takes them; other URLs are returned as is."""
+    backend, _, driver = url.drivername.partition("+")
+    if backend != "postgresql" or driver not in ("asyncpg", *_LIBPQ_DRIVERS):
+        return url
+    native, other = ("ssl", "sslmode") if driver == "asyncpg" else ("sslmode", "ssl")
+    query = dict(url.query)
+    foreign = query.pop(other, None)
+    mode = query.get(native, foreign)
+    if isinstance(mode, str):
+        query[native] = _SSL_SWITCH.get(mode.lower(), mode)
+    if driver != "asyncpg":
+        query = {key: value for key, value in query.items() if key not in _ASYNCPG_ONLY}
+    return url.set(query=query)
+
 
 def is_serverless() -> bool:
     """``True`` on a serverless platform (see ``SERVERLESS_ENV``)."""
@@ -89,7 +117,7 @@ def to_sync_url(url: str) -> str:
     else:
         driver = _SYNC_DRIVERS.get(driver, driver)
     drivername = f"{backend}+{driver}" if driver else backend
-    return parsed.set(drivername=drivername).render_as_string(hide_password=False)
+    return for_driver(parsed.set(drivername=drivername)).render_as_string(hide_password=False)
 
 
 def engine_options(

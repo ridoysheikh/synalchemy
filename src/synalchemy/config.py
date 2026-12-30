@@ -12,7 +12,7 @@ from typing import Any
 
 from sqlalchemy.engine import make_url
 
-from synalchemy.engines import POOL_KINDS, sqlite_file
+from synalchemy.engines import POOL_KINDS, for_driver, sqlite_file
 from synalchemy.exceptions import ConfigError
 
 if sys.version_info >= (3, 11):
@@ -98,7 +98,7 @@ def to_async_url(url: str) -> str:
     if not driver:
         driver = _ASYNC_DRIVERS.get(backend, "")
     drivername = f"{backend}+{driver}" if driver else backend
-    return parsed.set(drivername=drivername).render_as_string(hide_password=False)
+    return for_driver(parsed.set(drivername=drivername)).render_as_string(hide_password=False)
 
 
 @dataclass(repr=False)
@@ -122,7 +122,12 @@ class DatabaseConfig:
             )
         self.url = to_async_url(self.url)
         # An empty value (an unset ``${VAR:-}``) means "not set".
-        self.sync_url = self.sync_url or None
+        if self.sync_url:
+            self.sync_url = for_driver(make_url(self.sync_url)).render_as_string(
+                hide_password=False
+            )
+        else:
+            self.sync_url = None
         self.migration_url = to_async_url(self.migration_url) if self.migration_url else None
         self.pool = (self.pool or "").strip().lower() or None
         self.create_if_missing = _coerce("create_if_missing", self.create_if_missing, self.name)
